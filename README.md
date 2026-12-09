@@ -19,7 +19,7 @@ Test address used below: `https://example.com/`. Replace it with the site you're
 
 ## Android (Termux)
 
-Use `netdiag.sh`.
+Use `netdiag-android-termux.sh`, OR `netdiag.py` after gathering the dependencies
 
 **1. Install the tools once (copy and paste):**
 
@@ -27,19 +27,24 @@ Use `netdiag.sh`.
 pkg update -y && pkg install -y python nodejs-lts dnsutils openssl curl traceroute
 ```
 
-**2. Go to the folder with the file.** If you saved it in Downloads, run:
+**2. Go to the folder with the file.** If you saved it in Downloads on android then run:
 
 ```
 termux-setup-storage
-cp ~/storage/downloads/netdiag.sh ~/
+cp ~/storage/emulated/0/Download/netdiag.sh ~
 cd ~
-chmod +x netdiag.sh
+chmod +x netdiag-android-termux.sh
 ```
 
 **3. Run it:**
 
 ```
-./netdiag.sh https://example.com/
+./netdiag-android-termux.sh <insert HTTPS/HTTP url here>
+```
+OR
+
+```
+python3 netdiag.py <insert HTTPS/HTTP url here>
 ```
 
 If you have a PAC link (an address that tells the phone which proxy to use), add it at the end:
