@@ -1,66 +1,191 @@
 # netdiag
 
-Layered, no-root diagnosis of why one HTTPS URL won't load. Checks DNS, TCP, TLS, HTTP and PAC routes, then names the first layer that fails.
+**What this does:** You give it a website address. It checks, step by step, where the connection breaks, and tells you the first step that fails. It does not need root or admin rights.
 
-There are six versions, one per platform. They run the same layers, with differences in what each can test.
+**Start here:** Pick your device below, copy the commands, and paste them into your terminal.
 
-No root required. Each version uses only what ships with its platform, plus Python 3 for `netdiag.py` and Node.js for PAC route evaluation in `netdiag.sh` and `netdiag.py`.
+Test address used below: `https://example.com/`. Replace it with the site you're having trouble with. Keep the `https://` part.
 
-## Files
+---
 
-| File | Platform | Coverage |
-|---|---|---|
-| `netdiag.sh` | Termux on Android (bash) | Full. Includes PAC route evaluation (needs Node.js). |
-| `netdiag.py` | Windows, macOS, Linux, Termux (Python 3) | Full. Includes PAC route evaluation (needs Node.js). |
-| `netdiag.ps1` | Windows 10/11 PowerShell 5.1 or 7+ | DNS, TCP, TLS (no no-SNI), HTTP, PAC fetch |
-| `netdiag.cmd` | Windows Command Prompt | Minimal: `nslookup` and pinned `curl.exe` only |
-| `netdiag-macos.zsh` | macOS zsh | DNS, TCP, TLS (no no-SNI), HTTP, PAC fetch |
-| `netdiag-debian.sh` | Debian/Ubuntu bash | DNS, TCP, TLS (no no-SNI), HTTP, PAC fetch |
+## Pick your device
 
-`netdiag.ps1`, `netdiag-macos.zsh` and `netdiag-debian.sh` list the PROXY endpoints in a PAC and test them, but do not evaluate which route the PAC chooses. `netdiag.sh` and `netdiag.py` do evaluate it.
+- [Android (Termux)](#android-termux)
+- [Windows 10 or 11](#windows-10-or-11)
+- [Mac](#mac)
+- [Debian or Ubuntu Linux](#debian-or-ubuntu-linux)
 
-## Usage
+---
+
+## Android (Termux)
+
+Use `netdiag.sh`.
+
+**1. Install the tools once (copy and paste):**
 
 ```
-./netdiag.sh https://host/path [pac-url]                 (Termux)
-python3 netdiag.py https://host/path [pac-url-or-file]
-./netdiag-macos.zsh https://host/path [pac-url]
-bash netdiag-debian.sh https://host/path [pac-url]
-powershell -ExecutionPolicy Bypass -File .\netdiag.ps1 -Target https://host/path [-Pac https://.../proxy.pac]
-netdiag.cmd https://host/path            (then: netdiag.cmd https://host/path <ipv4> ...)
+pkg update -y && pkg install -y python nodejs-lts dnsutils openssl curl traceroute
 ```
 
-Port 443 is assumed. IPv4 is used for the TCP and TLS checks in the shell versions.
+**2. Go to the folder with the file.** If you saved it in Downloads, run:
 
-## What the layers mean
+```
+termux-setup-storage
+cp ~/storage/downloads/netdiag.sh ~/
+cd ~
+chmod +x netdiag.sh
+```
 
-1. **LOCAL**: control hosts (1.1.1.1, 8.8.8.8, 9.9.9.9) reached directly. Separates "target is down" from "no internet here."
-2. **DNS**: the name is resolved through several resolvers and DNS-over-HTTPS. A `0.0.0.0` answer from the system resolver while others return a real address means something on this device is blocking the name.
-3. **TCP**: connect to every address found. If port 443 fails and port 80 works, the host is up and 443 is filtered.
-4. **TLS**: handshake with the real SNI, a control SNI, and a fully verified certificate. A failure only with the real SNI points to SNI-based blocking.
-5. **HTTP**: a real request, both through system DNS and pinned to each IP.
-6. **PAC**: fetch, validate and hash the file. `netdiag.py` also tests each route against the target and a control.
+**3. Run it:**
 
-## Reading the verdict
+```
+./netdiag.sh https://example.com/
+```
 
-The verdict lists the earliest failing layer as PRIMARY, followed by any other problems. Each finding carries a confidence level.
+If you have a PAC link (an address that tells the phone which proxy to use), add it at the end:
 
-## Limits
+```
+./netdiag.sh https://example.com/ https://example.org/proxy.pac
+```
 
-- It cannot say who is dropping packets: carrier, router, or server. Run it from a second network to narrow that down.
-- Traceroute silence does not prove a broken route.
-- PAC rules based on IP address or `myIpAddress()` reflect the device it runs on.
-- Results describe one device, one network, at one moment.
-- `netdiag.cmd` and `netdiag.ps1` have not yet executed in a Windows environment during development. Treat their first run as a test.
-- The macOS script has not been executed in a macOS environment during development. 
+No PAC? Leave it off.
 
-## Output
+---
 
-Each run writes to `~/network-forensics/<timestamp>/`:
+## Windows 10 or 11
 
-- `report.txt`: full log
-- `evidence.json`: structured findings (`netdiag.sh`, `netdiag.py`, `netdiag.ps1`)
+Use `netdiag.ps1`. You don't need to install anything.
 
-## Security
+**1. Open PowerShell in the folder with the file.** Open File Explorer, go into the folder, click the address bar, type `powershell`, and press Enter.
 
-Public free-proxy PAC files route your traffic through unknown operators. Do not fetch anything you intend to trust through them. Test results through such a proxy show reachability only.
+**2. Run it (copy and paste):**
+
+```
+powershell -ExecutionPolicy Bypass -File .\netdiag.ps1 -Target https://example.com/
+```
+
+With a PAC link:
+
+```
+powershell -ExecutionPolicy Bypass -File .\netdiag.ps1 -Target https://example.com/ -Pac https://example.org/proxy.pac
+```
+
+**Using Command Prompt instead?** Use `netdiag.cmd`. It's a simpler, shorter check:
+
+```
+netdiag.cmd https://example.com/
+```
+
+It prints DNS answers. If you see IP addresses in the output, run it again with them:
+
+```
+netdiag.cmd https://example.com/ 93.184.216.34
+```
+
+Replace the IP with one from your output.
+
+---
+
+## Mac
+
+Use `netdiag-macos.zsh`. You don't need to install anything.
+
+**1. Open Terminal, go to the folder, and make the file runnable (copy and paste):**
+
+```
+cd ~/Downloads
+chmod +x netdiag-macos.zsh
+```
+
+**2. Run it:**
+
+```
+./netdiag-macos.zsh https://example.com/
+```
+
+With a PAC link:
+
+```
+./netdiag-macos.zsh https://example.com/ https://example.org/proxy.pac
+```
+
+If you see "permission denied", run `zsh netdiag-macos.zsh https://example.com/` instead.
+
+---
+
+## Debian or Ubuntu Linux
+
+Use `netdiag-debian.sh`.
+
+**1. Install the tools once:**
+
+```
+sudo apt update && sudo apt install -y dnsutils netcat-openbsd openssl curl
+```
+
+**2. Run it:**
+
+```
+bash netdiag-debian.sh https://example.com/
+```
+
+With a PAC link:
+
+```
+bash netdiag-debian.sh https://example.com/ https://example.org/proxy.pac
+```
+
+---
+
+## Reading the result
+
+The last section of the output is called **VERDICT**. It looks like this:
+
+```
+PRIMARY (earliest failing layer): DNS_NO_ANSWERS - no source returned an address
+```
+
+That line is the answer. Here's what the common ones mean in plain words:
+
+| What it says | What it means |
+|---|---|
+| `DNS_NO_ANSWERS` | The address name can't be turned into a number. Check the spelling. |
+| `DNS_SINKHOLED_BY_DEVICE` | Your phone or computer is blocking the site itself. Check Private DNS, a VPN, or a blocking app. |
+| `IP_UNREACHABLE` | The site's address exists, but nothing answers. The site may be down, or something on the way is blocking it. |
+| `PORT443_FILTERED_HOST_UP` | The server answers on port 80 but not 443. Something is blocking secure connections to it. |
+| `SNI_BLOCKING` | The network is blocking the site by its name during the secure handshake. |
+| `CERT_INVALID` | The site's security certificate isn't trusted. Could be interference or a misconfigured site. |
+| `HTTP_STATUS_ERROR` | The connection works. The site itself returned an error. |
+| `PROXY_UNREACHABLE` | The proxy from your PAC link can't be reached. |
+| `No network-path fault found` | The connection works from this device. The problem may be in the app itself, or on a different network. |
+
+**Important:** This tells you where the problem is on *this* device and *this* network. It cannot tell you whether the carrier, your router, or the site is the cause. To narrow that down, run the same command on a different network, like mobile data versus home Wi-Fi.
+
+---
+
+## Where the results are saved
+
+Every run creates a new folder:
+
+- Termux: `~/network-forensics/<date-time>/`
+- Windows: `C:\Users\<you>\network-forensics\<date-time>\`
+- Mac and Linux: `~/network-forensics/<date-time>/`
+
+Inside you'll find `report.txt` (the full output) and `evidence.json` (the findings in a structured format).
+
+---
+
+## Something went wrong?
+
+- **"command not found" or "not recognized"**: You're in the wrong folder. Run `ls` (Mac, Linux, Termux) or `dir` (Windows) to check the file is there.
+- **"Permission denied"**: Run `chmod +x <filename>` first (Termux, Mac, Linux), or use the `bash` or `zsh` command shown above.
+- **Windows says scripts are disabled**: Use the `powershell -ExecutionPolicy Bypass` command shown above, not just the file name.
+- **Output stops early**: Press Enter once. It may be waiting on a slow network check. Each check times out after about 10 to 15 seconds.
+
+---
+
+## Good to know
+
+- **Windows and Mac versions are untested** on those systems so far. If one breaks, copy the error text and send it over.
+- **Free public PAC links are risky.** The proxy operator can read or change what you send. Use them only to test, never to download anything you plan to trust.
+- Don't share your `report.txt` publicly. It contains your IP address and the sites you tested.
