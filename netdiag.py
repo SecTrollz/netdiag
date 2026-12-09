@@ -136,7 +136,7 @@ def port80_probe(ips: list[str], port: int, net_ok: bool) -> None:
     if up:
         finding("TCP", "PROBLEM", "PORT443_FILTERED_HOST_UP",
                 f"{up[0]} answers TCP/80 but drops TCP/{port}. Server firewall or path filter; "
-                "a second network places it [confidence HIGH]")
+                "run from a second network to locate the block [confidence HIGH]")
     elif net_ok:
         finding("TCP", "PROBLEM", "IP_UNREACHABLE",
                 f"all addresses fail TCP/{port} while control hosts connect [confidence HIGH]")
@@ -435,14 +435,18 @@ def eval_pac(pac: Path, urls: list[str]) -> tuple[dict | None, str | None]:
     with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as f:
         f.write(PAC_JS)
         js = f.name
+    env = os.environ.copy()
+    env.setdefault("NODE_PATH", str(Path.home() / "netdiag-pac" / "node_modules"))
     try:
-        p = subprocess.run([node, js, str(pac), *urls], capture_output=True, text=True, timeout=60)
+        p = subprocess.run([node, js, str(pac), *urls], capture_output=True, text=True, timeout=60, env=env)
     except (OSError, subprocess.TimeoutExpired) as e:
         return None, str(e)
     finally:
         os.unlink(js)
     if p.returncode != 0:
-        return None, p.stderr.strip()[:200] or "node failed"
+        lines = [l.strip() for l in p.stderr.splitlines() if l.strip()]
+        msg = next((l for l in lines if l.startswith("Error:")), lines[-1] if lines else "node failed")
+        return None, msg[:200]
     return json.loads(p.stdout), None
 
 
@@ -554,9 +558,13 @@ def verdict(run: Path) -> None:
 def main() -> None:
     global LOG
     ap = argparse.ArgumentParser(description="Layered no-root diagnosis of one HTTPS destination.")
-    ap.add_argument("target", help="https://host/path")
+    ap.add_argument("target", nargs="?", default="", help="https://host/path (asked for if omitted)")
     ap.add_argument("pac", nargs="?", default="", help="PAC URL or local file (optional)")
     args = ap.parse_args()
+    if not args.target:
+        args.target = input("Exact HTTPS destination URL: ").strip()
+    if not args.pac:
+        args.pac = input("PAC URL or file (Enter to skip): ").strip()
     u = urlparse(args.target)
     if u.scheme != "https" or not u.hostname:
         ap.error("destination must be an https:// URL")
