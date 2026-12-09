@@ -50,10 +50,10 @@ python3 netdiag.py <insert HTTPS/HTTP url here>
 If you have a PAC link (an address that tells the phone which proxy to use), add it at the end:
 
 ```
-./netdiag.sh https://example.com/ https://example.org/proxy.pac
+./netdiag-android-termux.sh https://example.com/ https://example.org/proxy.pac
 ```
 
-No PAC? Leave it off.
+No PAC? don't worry about it script will still run, a PAC is optional.
 
 ---
 
