@@ -1,27 +1,50 @@
 # netdiag
-Network Dagnostics
 
-***currently only supports termux tested on android 16****
+## android-termux-netdiag.sh
 
+Diagnoses why one HTTPS URL won't load from a Termux phone. No root required.
 
-netdiag.sh
+### Usage
 
-Figures out why one https URL won't load on your phone. Termux. No root. Doesn't need it.
+```
+./netdiag.sh <https-url> [pac-url-or-file]
+```
 
-Run it:
+Run it with no arguments and it will prompt you. Leave the PAC blank to skip PAC testing.
 
-    ./netdiag.sh https://the/url https://the/pac-or-file
+### What it checks
 
-Or just run it and it asks. Blank PAC = skip.
+Each layer runs in order, and the verdict names the first one that fails.
 
-What it does: asks DNS six ways (plain, TCP, device resolver, DoH) so nobody gets to say "the resolver lied." Hits every IP it finds on 443, and on 80 if 443 is dead. Does the TLS handshake with your SNI, no SNI, and a fake SNI. Pins curl to each IP. Evaluates the PAC, then tests every proxy it spits out against your URL AND example.com, so "your internet is just down" is off the table.
+1. **Local.** Control hosts (example.com, 1.1.1.1, 8.8.8.8, 9.9.9.9) reached directly. This separates "the target is down" from "this phone has no internet."
+2. **DNS.** The name is resolved through several plain resolvers over UDP and TCP, through the device resolver, and through DNS-over-HTTPS. Disagreement between them is reported.
+3. **TCP.** Every address found is tested on port 443, and on port 80 if 443 fails.
+4. **TLS.** Handshakes with the real SNI, no SNI, a control SNI, and full certificate verification.
+5. **HTTP.** Direct requests, through system DNS and pinned to each IP.
+6. **PAC.** The PAC is fetched and evaluated. Every proxy it returns is tested against both the target and the control.
+7. **Route.** Traceroute or tracepath, informational only.
 
-At the end it names the first layer that broke. DNS, then TCP, then TLS, then HTTP, then PAC. Not "maybe." An answer.
+### Reading the verdict
 
-If system DNS says 0.0.0.0 and everything else says a real IP, something on your own phone is blocking it. Not the server.
+- If the system resolver returns `0.0.0.0` while other sources return real addresses, something on this phone is blocking the name. Check Private DNS, any DNS filter, and any blocklist profile.
+- If port 80 answers and port 443 times out, the host is up and 443 is filtered somewhere on the path or at the server.
+- If the PAC's proxies fail while the direct path works, the PAC is not the cause.
 
-What it can't do: tell you WHO is dropping packets. Carrier, router, or the server. One phone, one network. Want that answer, run it on a second network. Traceroute silence proves nothing. PAC runs on your phone, so IP-based rules are about your phone only.
+### Limits
 
-Output lands in ~/network-forensics/<timestamp>/ (report.txt, evidence.json, proxy.pac).
+- It cannot tell who is dropping packets: carrier, router, or server. Run it from a second network to narrow that down.
+- Traceroute silence does not prove a broken route. Non-root tracing uses UDP and ICMP only.
+- PAC rules that depend on IP address or `myIpAddress()` reflect this device only.
+- Results describe this device, this network, at this moment.
 
-Free proxy PAC = strangers reading your traffic. Don't pull anything you trust through one.
+### Output
+
+Each run writes to `~/network-forensics/<timestamp>/`:
+
+- `report.txt`: full log
+- `evidence.json`: structured results and findings
+- `proxy.pac`: the PAC as fetched
+
+## Security note
+
+Public free-proxy PAC files route your traffic through unknown operators. Do not fetch anything you intend to trust through them.
