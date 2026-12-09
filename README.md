@@ -1,50 +1,66 @@
 # netdiag
 
-## android-termux-netdiag.sh
+Layered, no-root diagnosis of why one HTTPS URL won't load. Checks DNS, TCP, TLS, HTTP and PAC routes, then names the first layer that fails.
 
-Diagnoses why one HTTPS URL won't load from a Termux phone. No root required.
+There are six versions, one per platform. They run the same layers, with differences in what each can test.
 
-### Usage
+No root required. Each version uses only what ships with its platform, plus Python 3 for `netdiag.py` and Node.js for PAC route evaluation in `netdiag.sh` and `netdiag.py`.
+
+## Files
+
+| File | Platform | Coverage |
+|---|---|---|
+| `netdiag.sh` | Termux on Android (bash) | Full. Includes PAC route evaluation (needs Node.js). |
+| `netdiag.py` | Windows, macOS, Linux, Termux (Python 3) | Full. Includes PAC route evaluation (needs Node.js). |
+| `netdiag.ps1` | Windows 10/11 PowerShell 5.1 or 7+ | DNS, TCP, TLS (no no-SNI), HTTP, PAC fetch |
+| `netdiag.cmd` | Windows Command Prompt | Minimal: `nslookup` and pinned `curl.exe` only |
+| `netdiag-macos.zsh` | macOS zsh | DNS, TCP, TLS (no no-SNI), HTTP, PAC fetch |
+| `netdiag-debian.sh` | Debian/Ubuntu bash | DNS, TCP, TLS (no no-SNI), HTTP, PAC fetch |
+
+`netdiag.ps1`, `netdiag-macos.zsh` and `netdiag-debian.sh` list the PROXY endpoints in a PAC and test them, but do not evaluate which route the PAC chooses. `netdiag.sh` and `netdiag.py` do evaluate it.
+
+## Usage
 
 ```
-./netdiag.sh <https-url> [pac-url-or-file]
+./netdiag.sh https://host/path [pac-url]                 (Termux)
+python3 netdiag.py https://host/path [pac-url-or-file]
+./netdiag-macos.zsh https://host/path [pac-url]
+bash netdiag-debian.sh https://host/path [pac-url]
+powershell -ExecutionPolicy Bypass -File .\netdiag.ps1 -Target https://host/path [-Pac https://.../proxy.pac]
+netdiag.cmd https://host/path            (then: netdiag.cmd https://host/path <ipv4> ...)
 ```
 
-Run it with no arguments and it will prompt you. Leave the PAC blank to skip PAC testing.
+Port 443 is assumed. IPv4 is used for the TCP and TLS checks in the shell versions.
 
-### What it checks
+## What the layers mean
 
-Each layer runs in order, and the verdict names the first one that fails.
+1. **LOCAL**: control hosts (1.1.1.1, 8.8.8.8, 9.9.9.9) reached directly. Separates "target is down" from "no internet here."
+2. **DNS**: the name is resolved through several resolvers and DNS-over-HTTPS. A `0.0.0.0` answer from the system resolver while others return a real address means something on this device is blocking the name.
+3. **TCP**: connect to every address found. If port 443 fails and port 80 works, the host is up and 443 is filtered.
+4. **TLS**: handshake with the real SNI, a control SNI, and a fully verified certificate. A failure only with the real SNI points to SNI-based blocking.
+5. **HTTP**: a real request, both through system DNS and pinned to each IP.
+6. **PAC**: fetch, validate and hash the file. `netdiag.py` also tests each route against the target and a control.
 
-1. **Local.** Control hosts (example.com, 1.1.1.1, 8.8.8.8, 9.9.9.9) reached directly. This separates "the target is down" from "this phone has no internet."
-2. **DNS.** The name is resolved through several plain resolvers over UDP and TCP, through the device resolver, and through DNS-over-HTTPS. Disagreement between them is reported.
-3. **TCP.** Every address found is tested on port 443, and on port 80 if 443 fails.
-4. **TLS.** Handshakes with the real SNI, no SNI, a control SNI, and full certificate verification.
-5. **HTTP.** Direct requests, through system DNS and pinned to each IP.
-6. **PAC.** The PAC is fetched and evaluated. Every proxy it returns is tested against both the target and the control.
-7. **Route.** Traceroute or tracepath, informational only.
+## Reading the verdict
 
-### Reading the verdict
+The verdict lists the earliest failing layer as PRIMARY, followed by any other problems. Each finding carries a confidence level.
 
-- If the system resolver returns `0.0.0.0` while other sources return real addresses, something on this phone is blocking the name. Check Private DNS, any DNS filter, and any blocklist profile.
-- If port 80 answers and port 443 times out, the host is up and 443 is filtered somewhere on the path or at the server.
-- If the PAC's proxies fail while the direct path works, the PAC is not the cause.
+## Limits
 
-### Limits
+- It cannot say who is dropping packets: carrier, router, or server. Run it from a second network to narrow that down.
+- Traceroute silence does not prove a broken route.
+- PAC rules based on IP address or `myIpAddress()` reflect the device it runs on.
+- Results describe one device, one network, at one moment.
+- `netdiag.cmd` and `netdiag.ps1` have not yet executed in a Windows environment during development. Treat their first run as a test.
+- The macOS script has not been executed in a macOS environment during development. 
 
-- It cannot tell who is dropping packets: carrier, router, or server. Run it from a second network to narrow that down.
-- Traceroute silence does not prove a broken route. Non-root tracing uses UDP and ICMP only.
-- PAC rules that depend on IP address or `myIpAddress()` reflect this device only.
-- Results describe this device, this network, at this moment.
-
-### Output
+## Output
 
 Each run writes to `~/network-forensics/<timestamp>/`:
 
 - `report.txt`: full log
-- `evidence.json`: structured results and findings
-- `proxy.pac`: the PAC as fetched
+- `evidence.json`: structured findings (`netdiag.sh`, `netdiag.py`, `netdiag.ps1`)
 
-## Security note
+## Security
 
-Public free-proxy PAC files route your traffic through unknown operators. Do not fetch anything you intend to trust through them.
+Public free-proxy PAC files route your traffic through unknown operators. Do not fetch anything you intend to trust through them. Test results through such a proxy show reachability only.
