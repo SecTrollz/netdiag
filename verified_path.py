@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from dns_evidence import Evidence, digest, dns_name
 from execution import checkpoint
+from diagnostic_foundation import rank
 
 def validate_proxy_urls(proxy_urls):
     if len(proxy_urls)>4:
@@ -80,8 +81,8 @@ def recover(ev, url, addresses, ca, pin, expected_body, proxy_urls, repeats):
                and math.isfinite(a["seconds"]) and a["seconds"] >= 0]
         row["median_seconds"]=statistics.median(times) if len(times)==repeats else None
         checkpoint(summary,result)
-    eligible=[r for r in result["routes"] if r["eligible"] and r["median_seconds"] is not None]
-    winner=min(eligible,key=lambda r:r["median_seconds"]) if eligible else None
+    eligible=rank(result["routes"])
+    winner=eligible[0] if eligible else None
     result["recommended_route"]=winner["name"] if winner else None
     result["configuration_argv"]=None
     if winner:
@@ -93,7 +94,7 @@ def recover(ev, url, addresses, ca, pin, expected_body, proxy_urls, repeats):
             args += ["--pinnedpubkey",pin]
         result["configuration_argv"]=args+winner["options"]+[url]
     result["expected_body_sha256_on_reuse"]=expected_body
-    result["selection_basis"]="All repeated requests authenticated and complete; lowest measured median latency among qualifying routes."
+    result["selection_basis"]="All repeated requests authenticated and complete; fewest explicit proxy dependencies, then lowest measured median latency among qualifying routes."
     result["comparison"]={"baseline":result["routes"][0]["name"],
         "baseline_eligible":result["routes"][0]["eligible"],
         "qualifying_alternatives":[r["name"] for r in eligible if r["name"]!="direct-system"],

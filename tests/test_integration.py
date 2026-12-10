@@ -33,6 +33,7 @@ class LocalTLS(unittest.TestCase):
                 check=True, capture_output=True)
             body = b'netdiag controlled fixture\n'
             class Handler(http.server.BaseHTTPRequestHandler):
+                protocol_version = 'HTTP/1.1'
                 def do_GET(self):
                     self.send_response(200)
                     self.send_header('Content-Length',str(len(body)))
@@ -116,6 +117,9 @@ class LocalTLS(unittest.TestCase):
                 self.assertEqual(code,0)
                 report=json.loads((output/'final-report.json').read_text())
                 self.assertEqual(report['operator'],'Local operator')
+                self.assertEqual(report['protocol_diagnostics']['active'][0]['status'],'VERIFIED')
+                self.assertEqual(report['content_comparison']['status'],'MATCH')
+                self.assertTrue((output/'summary.txt').is_file())
                 self.assertIsNotNone(report['recommendation'])
                 self.assertTrue(report['tls_evidence']['results'][0]['sni_comparison']['different'])
                 self.assertIn('SNI_BEHAVIOR_DIFFERENCE',[f['code'] for f in report['findings']])

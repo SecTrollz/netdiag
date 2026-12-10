@@ -15,6 +15,10 @@ import tls_http as tls
 import proxy_android as proxy
 import verified_path
 import path_ownership
+import diagnostic_foundation
+import protocol_diagnostics
+import integrated_evidence
+import autonomous
 
 def read_json(path):
     return json.loads(Path(path).read_text())
@@ -125,9 +129,18 @@ def write_report(ev,state):
         "transport":state.get("transport",{}).get("transport",[]),
         "physical_separation":"NOT_ESTABLISHED",
         "comparison":paths.get("comparison",{}),
+        "diagnostic_foundation":diagnostic_foundation.summarize(paths,state.get("transport",{}),state.get("address_evidence",{})),
         "reference_provenance":paths.get("reference_provenance"),
+        "protocol_diagnostics":state.get("protocol_diagnostics",{}),
+        "kernel_routes":state.get("kernel_routes",{}),
+        "content_comparison":integrated_evidence.compare_content(paths),
+        "signed_reference":state.get("signed_reference",{}),
+        "identity_comparison":integrated_evidence.identity_comparison(ownership,state.get("signed_reference",{})),
+        "platform_validation":state.get("platform_validation",{}),
+        "autonomous_management":state.get("autonomous_management",{}),
         "explanation":paths.get("explanation","No path result available")}
     execution.checkpoint(ev.root/"final-report.json",report)
+    (ev.root/"summary.txt").write_text(integrated_evidence.render_report(report),encoding="utf-8")
     print("\nNetDiag result:",report["explanation"],flush=True)
     print("Management identity:",ownership.get("identity_status","UNAVAILABLE"),flush=True)
     for row in report["path_inventory"]:
@@ -188,6 +201,10 @@ def investigate(args):
         state["omitted_addresses"]=ips[16:]
         save()
         ips=ips[:16]
+        stage("platform_validation",lambda:integrated_evidence.platform_report(ev))
+        stage("kernel_routes",lambda:integrated_evidence.route_observations(ev,ips))
+        if getattr(args,"signed_reference",None):
+            stage("signed_reference",lambda:integrated_evidence.signed_reference(ev,*args.signed_reference))
         if ips:
             stage("transport",lambda:transport.investigate(ev,ips,sorted({port,80}),3,5,
                       args.routing_lookup,args.external_measurements))
@@ -225,8 +242,12 @@ def investigate(args):
                 bundle.write_bytes(args.ca_bundle.read_bytes())
             return verified_path.recover(ev,args.url,ips,bundle,args.spki_pin,args.body_sha256,args.authorized_proxy,3)
         stage("verified_path",verify_stage)
+        stage("protocol_diagnostics",lambda:protocol_diagnostics.investigate(ev,
+            state.get("tls",{}),state.get("verified_path",{}),
+            ev.root/"reference-ca.pem" if args.ca_bundle else None,args.spki_pin,args.body_sha256))
         stage("path_ownership",lambda:path_ownership.collect(ev,args.operator or "Local operator",
             state.get("verified_path",{})))
+        stage("autonomous_management",lambda:autonomous.investigate(ev))
         stage("reverse_dns",lambda:dns.reverse_evidence(ev,ips,args.trust_anchor))
         stage("final_report",lambda:write_report(ev,state))
         status="COLLECTED" if all(x["status"]=="COMPLETE" for x in state["stages"].values()) else "PARTIAL"
@@ -251,6 +272,7 @@ def main():
     p.add_argument("--ip",action="append",default=[])
     p.add_argument("--trust-anchor",type=Path)
     p.add_argument("--ca-bundle",type=Path)
+    p.add_argument("--signed-reference",nargs=3,type=Path,metavar=("JSON","SIGNATURE","PUBLIC_KEY"))
     p.add_argument("--operator",help="Name or chosen label for path inventory")
     p.add_argument("--spki-pin")
     p.add_argument("--body-sha256")
