@@ -3,6 +3,8 @@
 import json
 import os
 import re
+import sys
+import time
 from datetime import date
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -97,3 +99,55 @@ def deliver(path):
     record["delivery"] = "DELIVERED"
     checkpoint(path, record)
     return "DELIVERED"
+
+def inbox_page(destination, token, cursor):
+    request = Request(destination + f"?after={cursor}", headers={"Authorization": "Bearer " + token})
+    limit = MAX_BODY * 100
+    try:
+        with build_opener(ProxyHandler({}), NoRedirect()).open(request, timeout=10) as response:
+            raw = response.read(limit + 1)
+        if len(raw) > limit:
+            raise ValueError("Cloud inbox response exceeded its size limit.")
+        payload = json.loads(raw)
+    except HTTPError as exc:
+        with exc:
+            raise ValueError(f"Cloud inbox returned HTTP {exc.code}.") from None
+    if not isinstance(payload, dict):
+        raise ValueError("Invalid cloud inbox response.")
+    notices = payload.get("notices")
+    next_cursor = payload.get("next_cursor")
+    if (not isinstance(notices, list) or len(notices) > 100
+            or type(next_cursor) is not int or next_cursor < cursor
+            or bool(notices) != (next_cursor > cursor)):
+        raise ValueError("Invalid cloud inbox page.")
+    for notice in notices:
+        validate_notice(notice)
+    return notices, next_cursor
+
+
+def cloud_inbox(watch):
+    destination = receiver_url(os.environ.get("NETDIAG_INCIDENT_RECEIVER", ""))
+    token = os.environ.get("NETDIAG_INBOX_TOKEN")
+    if not valid_token(token):
+        raise ValueError("The Cloudflare inbox read credential is unavailable.")
+    cursor = 0
+    records = []
+    while True:
+        try:
+            notices, cursor = inbox_page(destination, token, cursor)
+        except OSError:
+            if not watch:
+                raise
+            print("Cloud inbox is temporarily unavailable. Retrying.", file=sys.stderr)
+            time.sleep(5)
+            continue
+        if watch:
+            for notice in notices:
+                print(json.dumps(notice), flush=True)
+        else:
+            records.extend(notices)
+        if len(notices) == 100:
+            continue
+        if not watch:
+            return records
+        time.sleep(2)

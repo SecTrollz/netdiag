@@ -228,3 +228,20 @@ Retry uses the original notice and checks that the configured receiver
 still matches the approved destination. Repeated delivery of the same
 notice does not add a second inbox entry. Archive mirroring remains an
 independent choice in the intake.
+
+### Cloudflare Workers deployment
+
+The `netdiag-incident-receiver` Worker at
+`https://mdmcheck.byteswamp.com/v1/incidents` uses the private
+`netdiag-incidents` D1 ledger. Cloudflare Workers Builds deploys from
+`SecTrollz/netdiag` on `main`, with its project root in `cloudflare/`.
+Deploying the Worker does not publish incident notices to an archive.
+
+For submissions, configure `NETDIAG_INCIDENT_RECEIVER` with that URL and
+`NETDIAG_INCIDENT_TOKEN` with the sender credential. The maintainer uses a
+separate `NETDIAG_INBOX_TOKEN` to list or watch the private inbox:
+
+    python investigation.py --incident-inbox --incident-cloud --incident-watch
+
+For development, test the Worker with `cd cloudflare && npm ci && npm test`.
+The `cloudflare/schema.sql` file describes the D1 ledger schema.

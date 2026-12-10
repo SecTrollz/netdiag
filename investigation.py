@@ -352,6 +352,8 @@ def main():
     p.add_argument("--adb-serial")
     p.add_argument("--extended-readonly",action="store_true")
     p.add_argument("--report-incident", action="store_true", help="Offer incident intake after this run")
+    p.add_argument("--incident-cloud", action="store_true",
+                   help="Read the Cloudflare maintainer inbox instead of the local ledger")
     p.add_argument("--incident-watch", action="store_true",
                    help="Stream new notices when used with --incident-inbox")
     p.add_argument("--incident-ledger", type=Path, help="Private maintainer ledger path")
@@ -361,8 +363,8 @@ def main():
     ledger = args.incident_ledger if args.incident_ledger is not None else incident_reporting.default_ledger()
     if args.report_incident and (args.report_incident_from or args.incident_inbox or args.retry_incident_delivery):
         p.error("--report-incident applies when running a new investigation")
-    if args.incident_watch and not args.incident_inbox:
-        p.error("--incident-watch requires --incident-inbox")
+    if (args.incident_watch or args.incident_cloud) and not args.incident_inbox:
+        p.error("--incident-watch and --incident-cloud require --incident-inbox")
     if args.retry_incident_delivery:
         try:
             status = incident_transport.deliver(args.retry_incident_delivery)
@@ -372,7 +374,11 @@ def main():
         return 0 if status == "DELIVERED" else 2
     if args.incident_inbox:
         try:
-            if args.incident_watch:
+            if args.incident_cloud:
+                notices = incident_transport.cloud_inbox(args.incident_watch)
+                if not args.incident_watch:
+                    print(json.dumps(notices, indent=2))
+            elif args.incident_watch:
                 incident_reporting.watch_notices(ledger)
             else:
                 print(json.dumps(incident_reporting.list_notices(ledger), indent=2))

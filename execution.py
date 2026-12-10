@@ -25,7 +25,7 @@ def utc():
 
 def diagnostic_environment():
     secret_names = {"NETDIAG_GRAPH_CLIENT_SECRET", "NETDIAG_APPLE_ACCESS_TOKEN",
-                    "NETDIAG_ANDROID_ACCESS_TOKEN", "NETDIAG_INCIDENT_TOKEN"}
+                    "NETDIAG_ANDROID_ACCESS_TOKEN", "NETDIAG_INCIDENT_TOKEN", "NETDIAG_INBOX_TOKEN"}
     return {key: value for key, value in os.environ.items() if key.upper() not in secret_names}
 
 

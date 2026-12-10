@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS notices (
+    sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+    case_id TEXT NOT NULL UNIQUE,
+    payload TEXT NOT NULL
+);
