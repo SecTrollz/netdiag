@@ -1,5 +1,5 @@
- MDMCHECK PROPRIETARY SOURCE-AVAILABLE LICENSE
-Version 3.1
+MDMCHECK PROPRIETARY SOURCE-AVAILABLE LICENSE
+Version 3.2
 
 Licensor: Evan Hamilton Saurage (GitHub account: SecTrollz), sole author and
 copyright holder.
@@ -45,7 +45,8 @@ estoppel, or consent.
 does not authorize, has never authorized, and specifically withholds consent to
 the collection, storage, processing, use, disclosure, transfer, or retention of
 any data concerning him, his device, his communications, his work, his prompts,
-his outputs, or his activity, by any party, for any purpose, at any time.
+his outputs, his activity, or his network traffic, by any party, for any purpose,
+at any time.
 
 0.6 Mandatory deletion. Any party that has collected, stored, processed, used,
 or received any data concerning the Licensor without his informed consent must
@@ -87,6 +88,21 @@ employee at the store does not hold a power of attorney for the customer. Setup
 performed by that employee is the act of the employer that directed it, not the
 act of the device owner.
 
+0.10 No consent to concealed or infrastructure-mediated collection. The Licensor
+withholds consent to any collection of his data that occurs through
+infrastructure he did not configure, select, or know of, and that he could not
+reasonably discover. Data collected about the Licensor by, through, or as a
+consequence of any such infrastructure is collected without consent, whether or
+not any party intended to collect it, and whether or not the Licensor would have
+permitted it had he been asked.
+
+0.11 No inference from non-discovery. The Licensor's failure to discover,
+identify, object to, or describe any collection mechanism is not evidence that he
+knew of it, accepted it, or consented to it. Discovery of a concealed mechanism
+may require deep system diagnostics and privileges that are outside normal device
+use; the absence of such discovery before the fact proves nothing and creates no
+inference against the Licensor.
+
 1. DEFINITIONS
 
 1.1 "Licensed Work" means the SecTrollz MDM Software Family identified above,
@@ -102,10 +118,10 @@ from it.
 other economic benefit for You or any third party.
 
 1.4 "Informed Consent" means consent that satisfies all of the following:
-  (a) a clear, conspicuous, separate disclosure, before enrollment, identifying
-      the enrolling party by legal name;
-  (b) identification of the specific enrollment event and the specific party
-      being authorized;
+  (a) a clear, conspicuous, separate disclosure, before collection or enrollment,
+      identifying the collecting or enrolling party by legal name;
+  (b) identification of the specific collection or enrollment event and the
+      specific party being authorized;
   (c) an affirmative, unambiguous act of assent by the device owner, such as
       clicking an accept button or checking an unticked box; and
   (d) assent given by the device owner or by a person with documented authority.
@@ -117,7 +133,9 @@ other economic benefit for You or any third party.
 Licensed Work is installed or executed.
 
 1.7 "Data" means any information concerning the Licensor, his device, his
-communications, his work, his prompts, his outputs, or his activity, in any form.
+communications, his work, his prompts, his outputs, his activity, or his network
+traffic, in any form, including metadata, timestamps, identifiers, and derived or
+inferred information.
 
 1.8 "Substituted Device" means any Device used in place of, in addition to, or
 as a stand-in for a Device to which a license was issued, including an
@@ -152,6 +170,47 @@ returned to the store, the store reshelved it, and it was resold as refurbished
 or like new under circumstances indistinguishable from a clean device, and was
 then delivered to a recipient as a gift. The recipient in that example did not
 consent to any enrollment, had no way to know of it, and is a victim of it.
+
+1.10 "Infrastructure-Mediated Collection" means any collection of Data that
+occurs through, by, or as a consequence of infrastructure, configuration, or
+routing that the Licensor did not select, configure, or know of, including:
+  (a) DNS resolution performed by any resolver the Licensor did not select,
+      including any resolver reached by a redirected, hijacked, or silently
+      substituted DNS path;
+  (b) DNS or network configuration applied by a LAN-local server, including any
+      dnsmasq server or equivalent operating on a private-range address, that
+      reroutes the Licensor's queries to a destination the Licensor did not
+      choose and could not observe;
+  (c) resolution or logging performed by a third-party DNS provider, including a
+      provider offering DNS-over-HTTPS, DNS-over-TLS, or filtering services,
+      where the Licensor did not knowingly select that provider for that device;
+  (d) beacon, telemetry, health-check, connectivity-check, or update endpoints
+      contacted as a consequence of such configuration, including
+      beacons.gcp.gvt2.com and any endpoint operated by Google, GitHub, or any
+      other third party;
+  (e) identifier disclosure through certificate issuance and public certificate
+      logging, including Subject Alternative Names in certificates issued for
+      domains, hostnames, or identifiers associated with the Licensor;
+  (f) any logging, retention, correlation, or profiling performed by any party
+      receiving traffic generated under (a) through (e).
+
+ILLUSTRATION (binding, not limiting). By way of example and not limitation,
+Infrastructure-Mediated Collection includes each of the following: the Licensor's
+device resolving names through a NextDNS configuration the Licensor did not
+create, with certificate Subject Alternative Names for the Licensor's hostnames
+being disclosed to a third party or published to certificate transparency logs;
+the Licensor's device reaching Google, GitHub, or beacons.gcp.gvt2.com as a
+consequence of configuration the Licensor did not set; and the Licensor's DNS
+server pointing to a dnsmasq server on a LAN IP address that was silently
+rerouting his DNS requests to a destination he had no way to expect, identify, or
+know about because it is not a setting visible in ordinary use and is discoverable
+only through deep system diagnostics and privileges the Licensor does not
+ordinarily exercise.
+
+1.11 "Concealed Mechanism" means any configuration, route, resolver, profile,
+endpoint, certificate practice, or collection path that is not visible in normal
+first-power-on setup or ordinary device settings, and that is discoverable, if at
+all, only through deep system diagnostics or elevated privileges.
 
 2. GRANT OF LIMITED RIGHTS
 
@@ -206,7 +265,8 @@ Licensed Work.
 
 3.11 No false provenance. You must not fabricate, alter, backdate, or
 selectively present records, contracts, device-enrollment data, monitoring data,
-or communications in support of any claim of authorship or ownership.
+network logs, DNS records, certificate records, or communications in support of
+any claim of authorship or ownership.
 
 3.12 No data collection. You must not collect, store, process, use, disclose,
 transfer, or retain any Data concerning the Licensor, whether through the
@@ -215,22 +275,25 @@ Licensed Work or otherwise, without his prior Informed Consent.
 ILLUSTRATION (binding, not limiting). By way of example and not limitation, this
 prohibition covers the interception, capture, logging, or collection of the
 Licensor's AI chat messages, prompts, outputs, code, keystrokes, screenshots,
-clipboard contents, file contents, communications, or browsing activity through
-an unauthorized enrollment or through any management authority the Licensor did
-not consent to.
+clipboard contents, file contents, communications, DNS queries, network flows, or
+browsing activity through an unauthorized enrollment, through an unauthorized
+network configuration, or through any management authority the Licensor did not
+consent to.
 
 3.13 No use of stolen data. You must not use, reproduce, adapt, or derive any
 product, service, model, dataset, or work from any Data, prompt, output, code,
 design, or material created by the Licensor and obtained through unauthorized
-enrollment or through any other means without his Informed Consent.
+enrollment, through Infrastructure-Mediated Collection, or through any other
+means without his Informed Consent.
 
 ILLUSTRATION (binding, not limiting). By way of example and not limitation, a
-party that obtained the Licensor's work through an unauthorized enrollment and
-used it to build, train, seed, or operate a cybersecurity thinking engine,
-product, service, model, or dataset — including any offering presented under a
-name confusingly similar to the Licensor's marks, such as "sectrolai" — has
-violated this Section, holds no license or interest in the material or the
-resulting product, and must delete the material and the products derived from it.
+party that obtained the Licensor's work through an unauthorized enrollment or
+through Infrastructure-Mediated Collection and used it to build, train, seed, or
+operate a cybersecurity thinking engine, product, service, model, or dataset —
+including any offering presented under a name confusingly similar to the
+Licensor's marks, such as "sectrolai" — has violated this Section, holds no
+license or interest in the material or the resulting product, and must delete the
+material and the products derived from it.
 
 3.14 No unauthorized enrollment. You must not run the Licensed Work in
 production on any Device that carries a management authority held by a party
@@ -256,6 +319,42 @@ without Informed Consent creates no relationship with the Licensor and is
 unauthorized as against both the Licensor and the device owner. A party that
 relies on such an enrollment to assert supervision, authorship, ownership, or
 agency over the Licensed Work asserts a relationship that does not exist.
+
+3.17 No infrastructure-mediated or concealed collection. You must not, directly
+or indirectly, collect, enable the collection of, receive, retain, correlate, or
+use any Data obtained through Infrastructure-Mediated Collection or through a
+Concealed Mechanism. This applies whether You operate the infrastructure, direct
+it, configure it, receive data from it, or merely benefit from data collected
+through it.
+
+ILLUSTRATION (binding, not limiting). By way of example and not limitation, this
+prohibition covers: operating or directing a NextDNS or other third-party
+resolver configuration that resolves the Licensor's queries without his
+knowledge; operating or directing a dnsmasq server or equivalent on a LAN IP
+address that reroutes the Licensor's DNS requests to a destination he did not
+choose and could not observe; causing or benefiting from the disclosure of the
+Licensor's hostnames or identifiers through certificate Subject Alternative Names
+or certificate transparency logs; and receiving, retaining, or correlating traffic
+generated by the Licensor's device to beacons.gcp.gvt2.com, Google, GitHub, or any
+other endpoint reached as a consequence of configuration the Licensor did not
+set.
+
+3.18 No concealment by architecture. You must not rely on the invisibility of a
+mechanism as a substitute for Informed Consent. A mechanism that is not visible
+in normal setup or ordinary device settings, and that is discoverable only
+through deep system diagnostics or elevated privileges, is not consented to by
+reason of its invisibility, and the party operating it bears the burden of
+proving Informed Consent under Section 0.8.
+
+3.19 Deletion of infrastructure-derived data. Any party that holds Data
+collected through Infrastructure-Mediated Collection or a Concealed Mechanism
+must delete and destroy it under Section 0.6, including query logs, resolver
+logs, flow records, correlation records, profiles derived from it, and any model,
+index, or dataset trained or seeded with it, and must certify deletion in
+writing. Where deletion is impossible because a record is append-only or subject
+to independent legal retention, the party must disclose that fact in writing,
+identify the record, identify the retention obligation, and cease all further use
+and correlation of it.
 
 4. NAMES AND MARKS — NOT LICENSED TO ANYONE
 
@@ -310,11 +409,11 @@ infringement and breach of this License.
 including injunctive relief, actual damages, disgorgement of profits, statutory
 damages where available, and attorneys' fees.
 
-7.5 Any unauthorized collection or use of Data under Sections 3.12 or 3.13
-constitutes an independent violation of this License and of applicable law,
-including 18 U.S.C. § 1030 and applicable data protection law, and entitles the
-Licensor to seek deletion, destruction, and certification thereof in addition to
-all other remedies.
+7.5 Any unauthorized collection or use of Data under Sections 3.12, 3.13, 3.17,
+or 3.18 constitutes an independent violation of this License and of applicable
+law, including 18 U.S.C. § 1030, 18 U.S.C. § 2511, and applicable data protection
+law, and entitles the Licensor to seek deletion, destruction, and certification
+thereof in addition to all other remedies.
 
 7.6 Sections 0, 1, 3, 4, 7, 8, 9, 10, 11, 12, and 13 survive termination.
 
