@@ -30,7 +30,7 @@ def recover(ev, url, addresses, ca, pin, expected_body, proxy_urls, repeats):
     summary=ev.root/"verified-paths.json"
     checkpoint(summary,result)
     for i, route in enumerate(routes):
-        row={"name":route["name"],"attempts":[]}
+        row={"name":route["name"],"options":route["options"],"attempts":[]}
         result["routes"].append(row)
         for n in range(repeats):
             body=ev.root/("path-%d-%d.body"%(i,n))
@@ -46,9 +46,12 @@ def recover(ev, url, addresses, ca, pin, expected_body, proxy_urls, repeats):
                 meta=json.loads(raw)
             except ValueError:
                 meta={}
+            if not isinstance(meta, dict):
+                meta = {}
             observed=digest(body) if body.is_file() else None
             ok=(rec.get("exit")==0 and meta.get("ssl_verify_result")==0
-                and 200<=meta.get("http_code",0)<300
+                and isinstance(meta.get("http_code"), int) and 200<=meta["http_code"]<300
+                and observed is not None
                 and (expected_body is None or expected_body==observed))
             row["attempts"].append({"record":rec["id"],"verified":ok,"http":meta.get("http_code"),
                 "remote":meta.get("remote_ip"),"seconds":meta.get("time_total"),
@@ -62,6 +65,17 @@ def recover(ev, url, addresses, ca, pin, expected_body, proxy_urls, repeats):
     eligible=[r for r in result["routes"] if r["eligible"] and r["median_seconds"] is not None]
     winner=min(eligible,key=lambda r:r["median_seconds"]) if eligible else None
     result["recommended_route"]=winner["name"] if winner else None
+    result["configuration_argv"]=None
+    if winner:
+        args=["curl","-q","--noproxy","*","--proto","=https","--fail",
+              "--connect-timeout","8","--max-time","25","--max-filesize","1048576"]
+        if ca:
+            args += ["--cacert",str(ca.resolve())]
+        if pin:
+            args += ["--pinnedpubkey",pin]
+        result["configuration_argv"]=args+winner["options"]+[url]
+    result["expected_body_sha256_on_reuse"]=expected_body
+    result["physical_route_verified"]=False
     result["confidence"]="INDEPENDENT_PIN_VERIFIED" if winner and pin else (
         "PKI_VERIFIED" if winner else "NO_VERIFIED_PATH")
     result["explanation"]=("Use "+winner["name"]+"; all repeated HTTPS requests passed the configured authentication and content checks, with median latency "+str(winner["median_seconds"])+" seconds."
