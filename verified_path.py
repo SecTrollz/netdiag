@@ -3,6 +3,7 @@ import argparse
 import ipaddress
 import json
 import statistics
+import math
 from pathlib import Path
 from urllib.parse import urlsplit
 from dns_evidence import Evidence, digest, dns_name
@@ -59,8 +60,9 @@ def recover(ev, url, addresses, ca, pin, expected_body, proxy_urls, repeats):
             checkpoint(summary,result)
         successes=[a for a in row["attempts"] if a["verified"]]
         row["eligible"]=len(successes)==repeats
-        times=[a["seconds"] for a in successes if isinstance(a["seconds"],(float,int))]
-        row["median_seconds"]=statistics.median(times) if times else None
+        times=[a["seconds"] for a in successes if isinstance(a["seconds"],(float,int))
+               and math.isfinite(a["seconds"]) and a["seconds"] >= 0]
+        row["median_seconds"]=statistics.median(times) if len(times)==repeats else None
         checkpoint(summary,result)
     eligible=[r for r in result["routes"] if r["eligible"] and r["median_seconds"] is not None]
     winner=min(eligible,key=lambda r:r["median_seconds"]) if eligible else None
@@ -76,6 +78,10 @@ def recover(ev, url, addresses, ca, pin, expected_body, proxy_urls, repeats):
         result["configuration_argv"]=args+winner["options"]+[url]
     result["expected_body_sha256_on_reuse"]=expected_body
     result["physical_route_verified"]=False
+    result["baseline_eligible"]=result["routes"][0]["eligible"]
+    result["independent_reference_supplied"]=bool(pin or ca)
+    result["content_reference_supplied"]=bool(expected_body)
+    result["controlled_failure_reproduced"]=False
     result["confidence"]="INDEPENDENT_PIN_VERIFIED" if winner and pin else (
         "PKI_VERIFIED" if winner else "NO_VERIFIED_PATH")
     result["explanation"]=("Use "+winner["name"]+"; all repeated HTTPS requests passed the configured authentication and content checks, with median latency "+str(winner["median_seconds"])+" seconds."
