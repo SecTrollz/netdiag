@@ -10,8 +10,23 @@ OS interfaces are recorded instead of silently treated as successful tests.
 
     python investigation.py --url https://example.com/ --output "$HOME/netdiag-evidence-01"
 
-The output directory must not exist. The program asks for an operator label on
-an interactive terminal. Use --operator NAME to supply one explicitly. Use
+Launch the automatic device investigation with:
+
+    python investigation.py
+
+For local-only collection with an explicit evidence directory:
+
+    python investigation.py --device-only --management-offline --output "$HOME/netdiag-device-01"
+
+Device-only collection uses the supported local management interfaces. The report
+lists identities, relationship status, reported roles, and evidence record IDs.
+Effective permissions, administrative actions, and relationship history remain
+unverified when the local records cannot establish them. Exit 1 indicates an
+inconclusive or conflicting local result. Review summary.txt and final-report.json
+even when the result is partial.
+
+Choose a new output directory for each run. The operator label defaults to
+"Local operator". Use --operator NAME to set a different label. Use
 --ip ADDRESS only for an independently established address you are authorized
 to test. Use --ca-bundle FILE, --spki-pin SHA256_PIN, and --body-sha256 HEX_HASH
 for externally established trust references. An explicitly authorized HTTPS
@@ -46,3 +61,52 @@ The integration suite uses a loopback TLS server with a generated test
 certificate, checks authentication and body integrity, and reproduces a DNS
 failure for a reserved test hostname. Native Android, management portal access,
 live DNSSEC validation and real DPI equipment require their own test environment.
+
+## Correlate a signed management export
+
+Either investigation mode accepts `--signed-reference JSON SIGNATURE PUBLIC_KEY`.
+Use a public key you have independently established belongs to the export
+issuer. The signature covers the exact JSON bytes. The source is an export from
+an authorized issuer and can be supplied without giving NETDIAG portal credentials.
+
+Each `entra-device-management` claim in the JSON object's `claims` array supplies
+`device_id` and `organization_id` (Entra UUIDs), the display name
+`organization`, an ISO 8601 timestamp with timezone `observed_at`, `state`
+(`active` or `ended`), and the string arrays `effective_permissions` and
+`administrative_actions`. Permissions describe the snapshot. Action
+descriptions should include the source event ID, timestamp and operation so
+they can be checked against the original audit record.
+
+NETDIAG links an export claim only to a matching local tenant and device pair.
+An explicit ended snapshot is reported as historical. Active snapshots can
+supply current permissions for up to 24 hours, subject to newer snapshots
+and conflicts in the export. Recorded actions remain linked to their claims
+after the current permission window expires. The report cites the signature
+verification record, claim index and local transcript. A valid signature
+identifies the signing key used. The issuer is responsible for the statements
+and the export's coverage.
+
+## Deploy live Entra collection
+
+For unattended deployment, a tenant administrator can provision a confidential
+Entra application with the three application permissions below and grant admin
+consent. Supply the app ID through `NETDIAG_GRAPH_CLIENT_ID` and inject its
+credential from the deployment's secret store as `NETDIAG_GRAPH_CLIENT_SECRET`.
+NETDIAG obtains a token directly from Microsoft and runs without a sign-in prompt.
+Keep the credential in the managed deployment environment.
+
+For deployments using delegated sign-in instead, configure a tenant-approved Microsoft Entra public
+client with device-code sign-in enabled and delegated Graph read permissions for
+the device, organization, and Intune managed device queries
+(`Device.Read.All`, `Organization.Read.All`, and
+`DeviceManagementManagedDevices.Read.All`). Consent and Intune access are
+controlled by the tenant. Set `NETDIAG_GRAPH_CLIENT_ID` in the deployment
+environment to the public application ID. The researcher running the tool does
+not need an export, Azure CLI, or any third-party Python dependencies.
+
+Both modes use locally reported Entra device and tenant IDs for the read-only
+queries. The delegated mode shows Microsoft's sign-in code when it needs
+authorization. The normal report includes organization identity, registration
+and Intune records, visible device action results, and per-query errors. Scope
+denials and missing records are reported as such. Device registration data
+does not describe effective administrator permissions or complete action history.

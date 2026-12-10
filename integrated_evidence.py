@@ -78,23 +78,56 @@ def platform_report(ev):
 
 
 def render_report(report):
-    lines = ['NetDiag investigation', 'Destination: '+report['target'],
-             'Result: '+report['explanation'], 'Physical separation: NOT_ESTABLISHED',
-             'Management identity and permission are not inferred from connectivity.', '', 'Path evidence:']
-    for row in report.get('path_inventory', []):
-        lines.append('%s: %s/%s verified; ownership %s; permission %s' %
-                     (row['label'], row['verified_attempts'], row['total_attempts'],
-                      row['ownership'], row['policy_permission']))
+    lines = ['NetDiag investigation', 'Result: '+report['explanation']]
+    if report['target']:
+        lines += ['Destination: '+report['target'], 'Physical separation: NOT_ESTABLISHED',
+                  '', 'Path evidence:']
+        for row in report.get('path_inventory', []):
+            lines.append('%s: %s/%s verified; ownership %s; permission %s' %
+                         (row['label'], row['verified_attempts'], row['total_attempts'],
+                          row['ownership'], row['policy_permission']))
     management = report.get('autonomous_management', {})
     if management:
         lines += ['', 'Local management: '+management['local_management'], management['scope']]
+        for relationship in management.get('relationships', []):
+            label = relationship['organization'] or relationship['identifier'] or relationship['kind']
+            lines.append('%s (%s): %s; role %s; effective permissions %s; administrative actions %s; evidence %s' %
+                         (label, relationship['kind'], relationship['lifecycle'],
+                          relationship['reported_role'] or 'UNVERIFIED', relationship['effective_permissions'],
+                          relationship['administrative_actions'], ', '.join(relationship['records'])))
         for row in management['attempts']:
             lines.append('%s: %s; evidence %s' % (row['method'], row['status'], row['record']))
         lines += management['missing_evidence']
-    lines += ['', 'Protocol observations:']
+    graph = report.get('graph_management', {})
+    if graph:
+        lines += ['', 'Microsoft Graph collection', graph['status'],
+                  'Evidence file ' + graph['evidence_file']]
+        for row in graph['devices']:
+            label = row.get('organization') or row['tenant_id']
+            lines.append('%s: authentication %s; registration %s; management %s' %
+                         (label, row['authentication'], row['registration'], row['management']))
+            if isinstance(row['administrative_actions'], list):
+                for action in row['administrative_actions']:
+                    lines.append('Intune action %s (%s)' %
+                                 (action.get('actionName', 'unknown'), action.get('actionState', 'unknown')))
+            for query, status in row['queries'].items():
+                lines.append('%s: %s' % (query, status))
+    comparison = report.get('management_reference', {})
+    if comparison.get('sources'):
+        lines += ['', 'Management export evidence']
+        for row in comparison['sources']:
+            lines.append('%s claim %s: %s' % (row['record'], row.get('claim_index', '-'), row['status']))
+        for row in comparison['relationships']:
+            lines.append('%s (%s): %s at %s; evidence %s claim %d and %s' %
+                         (row['organization'], row['organization_id'], row['lifecycle'], row['observed_at'],
+                          row['reference_record'], row['claim_index'], ', '.join(row['local_records'])))
+            permissions = row['effective_permissions']
+            lines.append('Effective permissions: ' + ('UNVERIFIED' if permissions is None else ', '.join(permissions) or 'none reported'))
+            lines.append('Recorded administrative actions: ' + (', '.join(row['administrative_actions']) or 'none reported'))
+    if report.get('protocol_diagnostics', {}).get('active'):
+        lines += ['', 'Protocol observations:']
     for row in report.get('protocol_diagnostics', {}).get('active', []):
         lines.append('%s: %s; negotiated %s; evidence %s' %
                      (row['protocol'], row['status'], row.get('negotiated'), row.get('record')))
-    lines += ['', 'Full evidence: final-report.json and index.json',
-              'A verified TLS connection does not establish physical routing independence.']
+    lines += ['', 'Full evidence: final-report.json and index.json']
     return '\n'.join(lines)+'\n'

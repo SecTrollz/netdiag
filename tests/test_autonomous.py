@@ -26,3 +26,25 @@ class AutonomousTests(unittest.TestCase):
             self.assertEqual(autonomous.investigate(ev,[('android-owners',['dpm'])])['local_management'],'PRESENTLY_UNVERIFIABLE')
     def test_explicit_negative(self):
         self.assertEqual(autonomous.interpret('android-owners','0 owners:'), [('local_owner_absent','reported')])
+
+    def test_current_join_and_registry_record_have_distinct_lifecycle(self):
+        tenant = 'b37fe9b9-5866-49c0-a921-669fcba36060'
+        output = f'AzureAdJoined : YES\nTenantId : {tenant}\nTenantName : Example Organization\n'
+        facts = [list(fact) for fact in autonomous.interpret('windows-registration', output)]
+        reported, registry = autonomous.assess_relationships([
+            {'method': 'windows-registration', 'record': 'join', 'facts': facts},
+            {'method': 'windows-tenant-registry', 'record': 'registry', 'facts': [['tenant_record', tenant]]},
+        ])
+        self.assertEqual(reported['organization'], 'Example Organization')
+        self.assertEqual(reported['lifecycle'], 'REPORTED_ACTIVE')
+        self.assertEqual(reported['records'], ['join'])
+        self.assertEqual(reported['effective_permissions'], 'UNVERIFIED')
+        self.assertEqual(registry['lifecycle'], 'CURRENT_OR_HISTORICAL_UNKNOWN')
+
+    def test_android_owner_component_does_not_supply_organization(self):
+        rows = [{'method': 'android-owners', 'record': 'owner',
+                 'facts': [['local_owner', 'com.example/.Admin']]}]
+        relationship, = autonomous.assess_relationships(rows)
+        self.assertIsNone(relationship['organization'])
+        self.assertEqual(relationship['lifecycle'], 'REPORTED_ACTIVE')
+        self.assertEqual(relationship['administrative_actions'], 'UNVERIFIED')

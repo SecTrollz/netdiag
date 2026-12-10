@@ -8,6 +8,7 @@ import socket
 import sys
 from pathlib import Path
 from urllib.parse import urlsplit
+from uuid import uuid4
 import execution
 import dns_evidence as dns
 import transport_routing as transport
@@ -19,12 +20,14 @@ import diagnostic_foundation
 import protocol_diagnostics
 import integrated_evidence
 import autonomous
+import management_reference
+import graph_management
 
 def read_json(path):
     return json.loads(Path(path).read_text())
 
 def resolve(ev, host, label):
-    record, output = ev.run(label, [__import__("sys").executable, "-c",
+    record, output = ev.run(label, [sys.executable, "-c",
         "import socket,json,sys; print(json.dumps(sorted({x[4][0] for x in socket.getaddrinfo(sys.argv[1],None,0,socket.SOCK_STREAM)})))",
         host], timeout=12)
     try:
@@ -138,6 +141,9 @@ def write_report(ev,state):
         "identity_comparison":integrated_evidence.identity_comparison(ownership,state.get("signed_reference",{})),
         "platform_validation":state.get("platform_validation",{}),
         "autonomous_management":state.get("autonomous_management",{}),
+        "graph_management":state.get("graph_management",{}),
+        "management_reference":management_reference.compare(state.get("autonomous_management",{}),
+                                                               state.get("signed_reference",{})),
         "explanation":paths.get("explanation","No path result available")}
     execution.checkpoint(ev.root/"final-report.json",report)
     (ev.root/"summary.txt").write_text(integrated_evidence.render_report(report),encoding="utf-8")
@@ -248,6 +254,8 @@ def investigate(args):
         stage("path_ownership",lambda:path_ownership.collect(ev,args.operator or "Local operator",
             state.get("verified_path",{})))
         stage("autonomous_management",lambda:autonomous.investigate(ev))
+        if getattr(args, "management_online", False):
+            stage("graph_management", lambda:graph_management.collect(ev, state.get("autonomous_management", {})))
         stage("reverse_dns",lambda:dns.reverse_evidence(ev,ips,args.trust_anchor))
         stage("final_report",lambda:write_report(ev,state))
         status="COLLECTED" if all(x["status"]=="COMPLETE" for x in state["stages"].values()) else "PARTIAL"
@@ -265,14 +273,57 @@ def investigate(args):
         return 2
     return 0 if status=="COLLECTED" else 1
 
+def investigate_device(args):
+    ev = dns.Evidence(args.output)
+    status = "FAILED"
+    try:
+        management = autonomous.investigate(ev)
+        reference = integrated_evidence.signed_reference(ev, *args.signed_reference) if args.signed_reference else {}
+        graph = graph_management.collect(ev, management) if args.management_online else {}
+        report = {
+            "target": None,
+            "operator": args.operator or "Local operator",
+            "explanation": "Read-only device management investigation",
+            "autonomous_management": management,
+            "graph_management": graph,
+            "management_reference": management_reference.compare(management, reference),
+        }
+        execution.checkpoint(ev.root / "final-report.json", report)
+        summary = integrated_evidence.render_report(report)
+        (ev.root / "summary.txt").write_text(summary, encoding="utf-8")
+        print(summary, end="")
+        print(ev.root / "final-report.json")
+        determined = management["local_management"] in ("REPORTED_ACTIVE", "REPORTED_ABSENT")
+        active_relationship = any(row["lifecycle"] == "REPORTED_ACTIVE"
+                                  for row in management["relationships"])
+        authorized = graph.get("status") != "AUTHORIZATION_UNAVAILABLE"
+        complete = authorized and management["local_management"] != "CONFLICTING" and (
+            determined or active_relationship
+        )
+        status = "COLLECTED" if complete else "PARTIAL"
+        return 0 if status == "COLLECTED" else 1
+    except KeyboardInterrupt:
+        status = "INTERRUPTED"
+        return 130
+    finally:
+        ev.seal(status)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--url",required=True)
-    p.add_argument("--output",required=True,type=Path)
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--url", help="Run the full investigation against an authorized HTTPS destination")
+    mode.add_argument("--device-only", action="store_true", help="Investigate local device management only")
+    p.add_argument("--output", type=Path, help="New directory for evidence")
     p.add_argument("--ip",action="append",default=[])
     p.add_argument("--trust-anchor",type=Path)
     p.add_argument("--ca-bundle",type=Path)
     p.add_argument("--signed-reference",nargs=3,type=Path,metavar=("JSON","SIGNATURE","PUBLIC_KEY"))
+    online = p.add_mutually_exclusive_group()
+    online.add_argument("--management-online", action="store_true", default=True,
+                        help="Query Microsoft Graph using built-in device sign-in (default)")
+    online.add_argument("--management-offline", action="store_false", dest="management_online",
+                        help="Skip Microsoft Graph collection")
     p.add_argument("--operator",help="Name or chosen label for path inventory")
     p.add_argument("--spki-pin")
     p.add_argument("--body-sha256")
@@ -286,8 +337,10 @@ def main():
     p.add_argument("--adb-serial")
     p.add_argument("--extended-readonly",action="store_true")
     args=p.parse_args()
-    if not args.operator and sys.stdin.isatty():
-        args.operator=input("Your name or chosen label: ").strip() or "Local operator"
+    if args.output is None:
+        args.output = Path("netdiag-evidence-" + uuid4().hex[:12])
+    if not args.url:
+        return investigate_device(args)
     try:
         proxy.https_url(args.url)
         dns.dns_name(urlsplit(args.url).hostname)
