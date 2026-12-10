@@ -110,6 +110,19 @@ def render_report(report):
                 for action in row['administrative_actions']:
                     lines.append('Intune action %s (%s)' %
                                  (action.get('actionName', 'unknown'), action.get('actionState', 'unknown')))
+            history = row.get('relationship_history', {})
+            if history:
+                lines.append('Relationship history: ' + history['status'])
+                for event in history.get('events', []):
+                    lines.append('%s %s [%s, %s]' %
+                                 (event['timestamp'], event['event'], event['source'], event['id']))
+            authority = row.get('administrator_permissions', {})
+            if authority:
+                lines.append('Administrator role collection: ' + authority['status'])
+                for grant in authority.get('directory_grants', []):
+                    lines.append('%s (assignment %s, principal %s, scope %s): %s [%s]' %
+                                 (grant['role'], grant['assignment_id'], grant['principal_id'],
+                                  grant['scope'], ', '.join(grant['allowed_actions']), grant['assessment']))
             for query, status in row['queries'].items():
                 lines.append('%s: %s' % (query, status))
     comparison = report.get('management_reference', {})

@@ -89,7 +89,7 @@ and the export's coverage.
 ## Deploy live Entra collection
 
 For unattended deployment, a tenant administrator can provision a confidential
-Entra application with the three application permissions below and grant admin
+Entra application with the application permissions below and grant admin
 consent. Supply the app ID through `NETDIAG_GRAPH_CLIENT_ID` and inject its
 credential from the deployment's secret store as `NETDIAG_GRAPH_CLIENT_SECRET`.
 NETDIAG obtains a token directly from Microsoft and runs without a sign-in prompt.
@@ -97,9 +97,10 @@ Keep the credential in the managed deployment environment.
 
 For deployments using delegated sign-in instead, configure a tenant-approved Microsoft Entra public
 client with device-code sign-in enabled and delegated Graph read permissions for
-the device, organization, and Intune managed device queries
-(`Device.Read.All`, `Organization.Read.All`, and
-`DeviceManagementManagedDevices.Read.All`). Consent and Intune access are
+the device, organization, Intune managed device, directory audit, and directory role queries
+(`Device.Read.All`, `Organization.Read.All`,
+`DeviceManagementManagedDevices.Read.All`, `AuditLog.Read.All`, and
+`RoleManagement.Read.Directory`). Consent and Intune access are
 controlled by the tenant. Set `NETDIAG_GRAPH_CLIENT_ID` in the deployment
 environment to the public application ID. The researcher running the tool does
 not need an export, Azure CLI, or any third-party Python dependencies.
@@ -110,3 +111,12 @@ authorization. The normal report includes organization identity, registration
 and Intune records, visible device action results, and per-query errors. Scope
 denials and missing records are reported as such. Device registration data
 does not describe effective administrator permissions or complete action history.
+
+NETDIAG records Entra registration, Intune enrollment and sync timestamps,
+and matching Entra audit events for a requested 30-day window. The service's
+retention, access, and the current directory object ID determine coverage.
+Directory role grants list device-specific actions, assignment and role IDs,
+principals, scopes, and any conditions or exclusions the API returns. Graph
+errors and pagination bounds are reported. These grants describe the directory
+role evidence. Full per-person effective access also depends on principal and
+group membership, conditional controls, and Intune RBAC.

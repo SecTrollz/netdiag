@@ -10,6 +10,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from dns_evidence import utc
 from execution import checkpoint
 from management_reference import identifier
+import graph_directory
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -129,7 +130,7 @@ def collect(ev, management):
         if not token:
             continue
         path = "/devices(deviceId='" + device + "')"
-        properties = 'id,deviceId,accountEnabled,isManaged,trustType'
+        properties = 'id,deviceId,accountEnabled,isManaged,trustType,registrationDateTime'
         registry_status, registration = graph_get(path, {'$select': properties}, token)
         organization_status, organization = graph_get('/organization', {'$select': 'id,displayName'}, token)
         mdm_properties = 'id,azureADDeviceId,managementAgent,enrolledDateTime,lastSyncDateTime,deviceActionResults'
@@ -164,6 +165,10 @@ def collect(ev, management):
                     entry['administrative_actions'] = actions
             elif not rows and not managed.get('@odata.nextLink'):
                 entry['management'] = 'NO_VISIBLE_INTUNE_RECORD'
+
+        entry['relationship_history'], entry['administrator_permissions'] = graph_directory.collect(
+            graph_get, token, entry
+        )
 
     if result['devices']:
         result['status'] = ('QUERIED' if any(row['queries'] for row in result['devices'])
