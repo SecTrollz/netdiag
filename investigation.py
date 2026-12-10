@@ -25,6 +25,7 @@ import management_reference
 import graph_management
 import mobile_management
 import incident_reporting
+import incident_transport
 
 def read_json(path):
     return json.loads(Path(path).read_text())
@@ -324,6 +325,8 @@ def main():
     mode.add_argument("--url", help="Run the full investigation against an authorized HTTPS destination")
     mode.add_argument("--report-incident-from", type=Path, metavar="EVIDENCE",
                       help="Run incident intake using an existing sealed investigation")
+    mode.add_argument("--retry-incident-delivery", type=Path, metavar="DELIVERY",
+                      help="Retry one previously approved redacted notice")
     mode.add_argument("--incident-inbox", action="store_true", help="Display notices from the incident ledger")
     mode.add_argument("--device-only", action="store_true", help="Investigate local device management only")
     p.add_argument("--output", type=Path, help="New directory for evidence")
@@ -356,10 +359,17 @@ def main():
                    help="Optional archive mirror directory; repeat for multiple archives")
     args=p.parse_args()
     ledger = args.incident_ledger if args.incident_ledger is not None else incident_reporting.default_ledger()
-    if args.report_incident and (args.report_incident_from or args.incident_inbox):
+    if args.report_incident and (args.report_incident_from or args.incident_inbox or args.retry_incident_delivery):
         p.error("--report-incident applies when running a new investigation")
     if args.incident_watch and not args.incident_inbox:
         p.error("--incident-watch requires --incident-inbox")
+    if args.retry_incident_delivery:
+        try:
+            status = incident_transport.deliver(args.retry_incident_delivery)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            p.exit(2, "Incident delivery error: " + str(exc) + "\n")
+        print("Maintainer delivery:", status)
+        return 0 if status == "DELIVERED" else 2
     if args.incident_inbox:
         try:
             if args.incident_watch:

@@ -198,3 +198,33 @@ those directories. NETDIAG does not configure hosting or submit the record
 to a third-party web archive. The public JSON contains no contact details,
 device identifiers, organization names, private answers, or evidence hashes.
 It describes a self-reported dispute and the general technical observation.
+
+### Collect approved notices centrally from multiple devices
+
+On the maintainer host, supply `NETDIAG_INCIDENT_TOKEN` from the deployment's
+secret store. Use a random URL-safe value of 32 or more characters. Run the
+receiver and place it behind an HTTPS reverse proxy that forwards
+`POST /v1/incidents` to its loopback port. Configure the proxy with ordinary
+request limits and avoid logging authorization headers or request bodies.
+
+    python incident_receiver.py --ledger /path/to/private/ledger.sqlite3 --port 8765
+    python investigation.py --incident-inbox --incident-watch --incident-ledger /path/to/private/ledger.sqlite3
+
+On participating devices, supply the same token securely and configure
+`NETDIAG_INCIDENT_RECEIVER` to the full HTTPS endpoint ending in
+`/v1/incidents`. Incident intake shows the destination and the exact notice
+before asking whether to submit it. It sends the same limited fields used
+for archive exports. The central receiver does not accept evidence,
+contact details, free-text allegations, or withdrawal drafts. Its ledger
+records self-reported notices and does not verify an allegation.
+
+Failed or unconfirmed submissions retain their approved notice in the
+local case directory. Once connectivity or configuration is restored, retry
+with the path printed by intake:
+
+    python investigation.py --retry-incident-delivery PATH_TO_RECEIVER_DELIVERY_JSON
+
+Retry uses the original notice and checks that the configured receiver
+still matches the approved destination. Repeated delivery of the same
+notice does not add a second inbox entry. Archive mirroring remains an
+independent choice in the intake.

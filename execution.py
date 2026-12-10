@@ -23,12 +23,18 @@ TOOLS = {
 def utc():
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
+def diagnostic_environment():
+    secret_names = {"NETDIAG_GRAPH_CLIENT_SECRET", "NETDIAG_APPLE_ACCESS_TOKEN",
+                    "NETDIAG_ANDROID_ACCESS_TOKEN", "NETDIAG_INCIDENT_TOKEN"}
+    return {key: value for key, value in os.environ.items() if key.upper() not in secret_names}
+
+
 def execute(argv, timeout=8):
     start = time.monotonic()
     result = {"argv": list(argv), "started": utc()}
     try:
         p = subprocess.run(argv, capture_output=True, timeout=timeout,
-                           text=True, errors="replace")
+                           text=True, errors="replace", env=diagnostic_environment())
         status = "OK" if p.returncode == 0 else "FAILED"
         if p.returncode and any(x in p.stderr.lower() for x in
                 ("permission denied", "operation not permitted", "securityexception")):

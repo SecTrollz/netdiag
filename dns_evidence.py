@@ -4,13 +4,12 @@ import datetime
 import hashlib
 import ipaddress
 import json
-import os
 import re
 import shutil
 import subprocess
 import time
 from pathlib import Path
-from execution import checkpoint
+from execution import checkpoint, diagnostic_environment
 
 RESOLVERS = {
     "cloudflare": ("1.1.1.1", "cloudflare-dns.com", "/dns-query"),
@@ -45,10 +44,8 @@ class Evidence:
         out, err = b"", b""
         record = {"id": ident, "argv": argv, "started": utc()}
         start = time.monotonic()
-        env = {k: v for k, v in os.environ.items()
-               if k.lower() not in ("http_proxy", "https_proxy", "all_proxy", "no_proxy")
-               and k.upper() not in ("NETDIAG_GRAPH_CLIENT_SECRET", "NETDIAG_APPLE_ACCESS_TOKEN",
-                             "NETDIAG_ANDROID_ACCESS_TOKEN")}
+        env = {k: v for k, v in diagnostic_environment().items()
+               if k.lower() not in ("http_proxy", "https_proxy", "all_proxy", "no_proxy")}
         try:
             p = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, env=env)
             out, err = p.stdout, p.stderr

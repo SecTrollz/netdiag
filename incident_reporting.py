@@ -11,6 +11,7 @@ from uuid import uuid4
 
 from dns_evidence import digest, utc, verify
 from execution import checkpoint
+import incident_transport
 
 
 def default_ledger():
@@ -107,17 +108,21 @@ def add_case(ledger, evidence_hash, observation):
         "schema_version": 1,
         "case_id": uuid4().hex,
         "received_at": utc(),
-        "status": "reported_unauthorized_device_management",
+        "status": incident_transport.STATUS,
         "ownership": "self_attested",
         "legal_determination": "not_assessed",
         "technical_observation": observation,
     }
+    return save_case(ledger, evidence_hash, candidate)
+
+
+def save_case(ledger, key, case):
     with closing(open_ledger(ledger)) as db, db:
         db.execute(
             "CREATE TABLE IF NOT EXISTS incidents (evidence_sha256 TEXT PRIMARY KEY, intake TEXT NOT NULL)"
         )
-        db.execute("INSERT OR IGNORE INTO incidents VALUES (?, ?)", (evidence_hash, json.dumps(candidate)))
-        row = db.execute("SELECT intake FROM incidents WHERE evidence_sha256 = ?", (evidence_hash,)).fetchone()
+        db.execute("INSERT OR IGNORE INTO incidents VALUES (?, ?)", (key, json.dumps(case)))
+        row = db.execute("SELECT intake FROM incidents WHERE evidence_sha256 = ?", (key,)).fetchone()
     return json.loads(row[0])
 
 
@@ -127,7 +132,7 @@ def public_record(case):
         "case_id": case["case_id"],
         "report_date_utc": case["received_at"][:10],
         "status": case["status"],
-        "statement": "A person reporting ownership stated that the device management was unexpected and unauthorized.",
+        "statement": incident_transport.STATEMENT,
         "technical_observation": case["technical_observation"],
         "legal_determination": "not_assessed",
     }
@@ -211,6 +216,23 @@ def run(root, ledger, archive_dirs=()):
         print("Private withdrawal request draft saved.")
 
     archive = public_record(case)
+    destination = os.environ.get("NETDIAG_INCIDENT_RECEIVER")
+    if destination:
+        try:
+            destination = incident_transport.receiver_url(destination)
+            print(f"Maintainer receiver: {destination}")
+            print(json.dumps(archive, indent=2))
+            if choose("Send this redacted notice to the maintainer?", ("yes", "no")) == "yes":
+                pending = incident_transport.queue(case_dir, destination, archive)
+                result = incident_transport.deliver(pending)
+                print(f"Maintainer delivery: {result}")
+                if result != "DELIVERED":
+                    print(f"Approved notice queued for retry: {pending}")
+        except EOFError:
+            print("Maintainer delivery declined.")
+            return
+        except (OSError, ValueError) as exc:
+            print(f"Maintainer delivery unavailable: {exc}")
     print("Public record preview:")
     print(json.dumps(archive, indent=2))
     try:
