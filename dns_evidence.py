@@ -48,7 +48,7 @@ class Evidence:
         env = {k: v for k, v in os.environ.items()
                if k.lower() not in ("http_proxy", "https_proxy", "all_proxy", "no_proxy")}
         try:
-            p = subprocess.run(argv, capture_output=True, timeout=timeout, env=env)
+            p = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, env=env)
             out, err = p.stdout, p.stderr
             record.update(exit=p.returncode, status="OK" if p.returncode == 0 else "FAILED")
         except subprocess.TimeoutExpired as e:
@@ -102,7 +102,42 @@ def query(ev, label, server, host, rr, options=()):
         argv += ["@"+server]
     return ev.run(label, argv+[host, rr, "+dnssec", "+time=4", "+tries=1", *options])
 
+def answer_addresses(text, host, rr, dig_format=True):
+    """Extract only target/CNAME-chain address records, not additional data."""
+    if rr not in ("A", "AAAA"):
+        return []
+    if dig_format:
+        if not re.search(r"status:\s*NOERROR\b",text):
+            return []
+        if ";; ANSWER SECTION:" not in text:
+            return []
+        text=text.split(";; ANSWER SECTION:",1)[1].split("\n;;",1)[0]
+    records=[]
+    for line in text.splitlines():
+        fields=line.split()
+        if len(fields)>=5 and not line.lstrip().startswith(";") and fields[2].upper()=="IN":
+            records.append((fields[0].lower().rstrip(".")+".",fields[3].upper(),fields[4]))
+    names={host.lower().rstrip(".")+"."}
+    for _ in range(16):
+        expanded=names|{value.lower().rstrip(".")+"." for owner,kind,value in records
+                        if owner in names and kind=="CNAME"}
+        if expanded==names:
+            break
+        names=expanded
+    addresses=set()
+    for owner,kind,value in records:
+        if owner in names and kind==rr:
+            try:
+                addr=ipaddress.ip_address(value)
+                if addr.version==(4 if rr=="A" else 6) and addr.is_global:
+                    addresses.add(str(addr))
+            except ValueError:
+                pass
+    return sorted(addresses)
+
+
 def investigate(ev, host, trust_anchor):
+    candidates=[]
     # Each query preserves raw command output; AD is a resolver assertion, not local validation.
     for rr in TYPES:
         query(ev, "system-"+rr, None, host, rr)
@@ -114,7 +149,11 @@ def investigate(ev, host, trust_anchor):
                 ("dot", ("+tls", "+tls-ca", "+tls-hostname="+tlsname)),
                 ("doh", ("+https="+path, "+tls-ca", "+tls-hostname="+tlsname)),
             ):
-                query(ev, name+"-"+transport+"-"+rr, ip, host, rr, options)
+                rec, output=query(ev, name+"-"+transport+"-"+rr, ip, host, rr, options)
+                if transport in ("dot","doh") and rec.get("exit")==0:
+                    for address in answer_addresses(output,host,rr):
+                        candidates.append({"ip":address,"source":name+"-"+transport,
+                                           "record":rec["id"],"trust":"ENCRYPTED_RESOLVER_RESPONSE"})
     # Iterative delegation evidence is not itself cryptographic validation.
     for rr in ("A", "AAAA", "HTTPS", "DS", "DNSKEY"):
         query(ev, "delegation-"+rr, None, host, rr, ("+trace",))
@@ -153,27 +192,57 @@ def investigate(ev, host, trust_anchor):
         if zone:
             query(ev, "authority-key-"+str(i), authority["address"], zone, "DNSKEY",
                   ("+norecurse", "+tcp"))
-    validation = {"status": "NOT_RUN", "reason": "delv or explicit trusted root anchor unavailable"}
-    if trust_anchor and shutil.which("delv"):
-        anchor = Path(trust_anchor)
-        if anchor.is_file():
-            copied = ev.root / "trusted-anchor.input"
-            shutil.copyfile(anchor, copied)
-            validation = {"status": "ATTEMPTED", "anchor_sha256": digest(copied), "records": []}
-            for rr in ("A", "AAAA", "HTTPS"):
-                rec, output = ev.run("local-validation-"+rr,
-                    ["delv", "-a", str(copied.resolve()), "@9.9.9.9", host, rr,
-                     "+vtrace"], timeout=45)
-                validation["records"].append({"type": rr, "id": rec["id"],
-                    "execution_status": rec["status"],
-                    "result": "FULLY_VALIDATED" if rec.get("exit")==0 and
-                    re.search(r"(?im)^;\s*fully validated\s*$", output) else "REVIEW_REQUIRED"})
+    validation = {"status": "NOT_RUN", "reason": "delv unavailable"}
+    if shutil.which("delv"):
+        anchor_args=[]
+        validation={"status":"ATTEMPTED","anchor_mode":"TOOL_DEFAULT","records":[]}
+        if trust_anchor:
+            anchor=Path(trust_anchor)
+            copied=ev.root/"trusted-anchor.input"
+            shutil.copyfile(anchor,copied)
+            anchor_args=["-a",str(copied.resolve())]
+            validation.update(anchor_mode="EXPLICIT",anchor_sha256=digest(copied))
+        for rr in ("A","AAAA","HTTPS"):
+            rec,output=ev.run("local-validation-"+rr,
+                ["delv",*anchor_args,"@9.9.9.9",host,rr,"+vtrace"],timeout=45)
+            fully=bool(rec.get("exit")==0 and re.search(r"(?im)^;\s*fully validated\s*$",output))
+            validation["records"].append({"type":rr,"id":rec["id"],
+                "execution_status":rec["status"],"result":"FULLY_VALIDATED" if fully else "REVIEW_REQUIRED"})
+            if fully:
+                for address in answer_addresses(output,host,rr,dig_format=False):
+                    candidates.append({"ip":address,"source":"local-delv","record":rec["id"],
+                                       "trust":"DNSSEC_VALIDATED"})
     checkpoint(ev.root / "dns-summary.json", {"host": host, "zone_candidate": zone,
         "authority_candidates": authorities, "local_validation": validation,
+        "destination_candidates":candidates,
         "limitations": ["Transport success is not DNSSEC validation.",
                         "Authoritative status and referral authenticity require review.",
                         "Encrypted DNS availability depends on installed dig features.",
                         "No automatic trust-anchor retrieval or replacement."]})
+
+def reverse_evidence(ev, addresses, trust_anchor=None):
+    """Collect PTR evidence and validate signed answers with an available trust anchor."""
+    rows=[]
+    for ip in dict.fromkeys(addresses):
+        name=ipaddress.ip_address(ip).reverse_pointer+"."
+        row={"ip":ip,"name":name,"queries":[],"validation":"NOT_RUN"}
+        for label,server in (("system",None),("quad9","9.9.9.9")):
+            rec,_=query(ev,"reverse-"+label,server,name,"PTR")
+            row["queries"].append({"source":label,"record":rec["id"],"status":rec["status"]})
+        if shutil.which("delv"):
+            args=["delv"]
+            if trust_anchor:
+                args += ["-a",str(Path(trust_anchor).resolve())]
+            rec,output=ev.run("reverse-validation",args+["@9.9.9.9",name,"PTR","+vtrace"],timeout=45)
+            row["validation_record"]=rec["id"]
+            row["validation"]=("FULLY_VALIDATED" if rec.get("exit")==0 and
+                re.search(r"(?im)^;\s*fully validated\s*$",output) else "REVIEW_REQUIRED")
+            row["anchor_mode"]="EXPLICIT" if trust_anchor else "TOOL_DEFAULT"
+        rows.append(row)
+    result={"addresses":rows,"note":"PTR records do not establish HTTPS endpoint or organization identity."}
+    checkpoint(ev.root/"reverse-dns.json",result)
+    return result
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

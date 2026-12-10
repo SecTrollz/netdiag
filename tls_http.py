@@ -63,13 +63,24 @@ def investigate(ev, host, port, url, ips, bundle):
     output = ev.root / "tls-http-summary.json"
     checkpoint(output,state)
     for n, ip in enumerate(ips):
-        item = {"ip":ip,"handshakes":{},"chains":{},"trust":{},"http":{}}
+        item = {"ip":ip,"handshakes":{},"handshake_details":{},"chains":{},"trust":{},"http":{}}
         state["results"].append(item)
         for variant in ("normal","no-sni","tls12","tls13"):
             rec, _ = ev.run("tls-%d-%s"%(n,variant),tls_args(ip,port,host,variant),timeout=18)
             item["handshakes"][variant] = rec["id"]
             item["chains"][variant] = collect_chain(ev,"%d-%s"%(n,variant),rec)
+            chain=item["chains"][variant]
+            item["handshake_details"][variant]={"record":rec["id"],"status":rec["status"],
+                "exit":rec.get("exit"),"certificate_present":bool(chain),
+                "leaf_sha256":chain[0]["sha256_der"] if chain else None,
+                "leaf_spki_sha256":chain[0].get("sha256_spki") if chain else None}
             checkpoint(output,state)
+        normal=item["handshake_details"]["normal"]
+        no_sni=item["handshake_details"]["no-sni"]
+        item["sni_comparison"]={"different":any(normal[k]!=no_sni[k] for k in
+                ("status","certificate_present","leaf_sha256")),
+            "attribution":"NOT_ESTABLISHED",
+            "note":"SNI can legitimately affect certificate selection and server behavior."}
         for mode, ca in (("local",None),("reference",bundle)):
             if mode=="reference" and ca is None:
                 continue

@@ -9,7 +9,18 @@ from urllib.parse import urlsplit
 from dns_evidence import Evidence, digest, dns_name
 from execution import checkpoint
 
+def validate_proxy_urls(proxy_urls):
+    if len(proxy_urls)>4:
+        raise ValueError("At most four authorized HTTPS proxies")
+    for endpoint in proxy_urls:
+        v=urlsplit(endpoint)
+        if v.scheme!="https" or not v.hostname or not v.port or v.username or v.password or v.path or v.query or v.fragment:
+            raise ValueError("Explicit authorized HTTPS proxy host and port required")
+    return proxy_urls
+
+
 def recover(ev, url, addresses, ca, pin, expected_body, proxy_urls, repeats):
+    validate_proxy_urls(proxy_urls)
     u=urlsplit(url)
     host=dns_name(u.hostname).rstrip(".")
     port=u.port or 443
@@ -20,7 +31,7 @@ def recover(ev, url, addresses, ca, pin, expected_body, proxy_urls, repeats):
                        "options":["--resolve",host+":"+str(port)+":"+address]})
     for i, endpoint in enumerate(proxy_urls):
         routes.append({"name":"authorized-proxy-"+str(i),
-                       "options":["--noproxy","","--proxy",endpoint]})
+                       "options":["--noproxy","","--proxy",endpoint],"proxy":endpoint})
     result={"target":url,"reference_addresses":addresses,"ca_sha256":digest(ca) if ca else None,
             "spki_pin":pin,"expected_body_sha256":expected_body,"routes":[],
             "limitations":["TLS authenticates the endpoint, not every intervening router.",
@@ -31,7 +42,8 @@ def recover(ev, url, addresses, ca, pin, expected_body, proxy_urls, repeats):
     summary=ev.root/"verified-paths.json"
     checkpoint(summary,result)
     for i, route in enumerate(routes):
-        row={"name":route["name"],"options":route["options"],"attempts":[]}
+        row={"name":route["name"],"options":route["options"],"attempts":[],
+             "configured_proxy":route.get("proxy")}
         result["routes"].append(row)
         for n in range(repeats):
             body=ev.root/("path-%d-%d.body"%(i,n))
@@ -52,10 +64,14 @@ def recover(ev, url, addresses, ca, pin, expected_body, proxy_urls, repeats):
             observed=digest(body) if body.is_file() else None
             ok=(rec.get("exit")==0 and meta.get("ssl_verify_result")==0
                 and isinstance(meta.get("http_code"), int) and 200<=meta["http_code"]<300
+                and (not route.get("proxy") or meta.get("proxy_ssl_verify_result")==0)
                 and observed is not None
                 and (expected_body is None or expected_body==observed))
             row["attempts"].append({"record":rec["id"],"verified":ok,"http":meta.get("http_code"),
                 "remote":meta.get("remote_ip"),"seconds":meta.get("time_total"),
+                "local_ip":meta.get("local_ip"),"remote_port":meta.get("remote_port"),
+                "http_version":meta.get("http_version"),"tls_verify_result":meta.get("ssl_verify_result"),
+                "curl_exit":rec.get("exit"),"proxy_tls_verify_result":meta.get("proxy_ssl_verify_result"),
                 "body_sha256":observed})
             checkpoint(summary,result)
         successes=[a for a in row["attempts"] if a["verified"]]
@@ -77,6 +93,13 @@ def recover(ev, url, addresses, ca, pin, expected_body, proxy_urls, repeats):
             args += ["--pinnedpubkey",pin]
         result["configuration_argv"]=args+winner["options"]+[url]
     result["expected_body_sha256_on_reuse"]=expected_body
+    result["selection_basis"]="All repeated requests authenticated and complete; lowest measured median latency among qualifying routes."
+    result["comparison"]={"baseline":result["routes"][0]["name"],
+        "baseline_eligible":result["routes"][0]["eligible"],
+        "qualifying_alternatives":[r["name"] for r in eligible if r["name"]!="direct-system"],
+        "physical_separation":"NOT_ESTABLISHED"}
+    result["baseline_scope"]="System DNS, no explicitly configured application proxy; OS routing and VPN policies still apply."
+    result["reference_provenance"]="Operator supplied; independent provenance not established by this tool."
     result["physical_route_verified"]=False
     result["baseline_eligible"]=result["routes"][0]["eligible"]
     result["independent_reference_supplied"]=bool(pin or ca)
@@ -111,10 +134,7 @@ def main():
         ips=sorted({str(ipaddress.ip_address(ip)) for ip in a.ip})
         if len(ips)>16 or len(a.authorized_proxy)>4 or not 2<=a.repeats<=5:
             raise ValueError("Invalid test budget")
-        for endpoint in a.authorized_proxy:
-            v=urlsplit(endpoint)
-            if v.scheme!="https" or not v.hostname or not v.port or v.username or v.password or v.path or v.query or v.fragment:
-                raise ValueError("Explicit authorized HTTPS proxy host and port required")
+        validate_proxy_urls(a.authorized_proxy)
         if a.spki_pin and not re.fullmatch(r"sha256//[A-Za-z0-9+/]{43}=",a.spki_pin):
             raise ValueError("Invalid SPKI pin")
         if a.body_sha256 and not re.fullmatch(r"[a-fA-F0-9]{64}",a.body_sha256):

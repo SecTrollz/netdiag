@@ -2,6 +2,7 @@
 import argparse
 import ipaddress
 import json
+import os
 import re
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -79,7 +80,7 @@ def test_route(ev, route, target, index):
                "SOCKS":"socks4a", "SOCKS4":"socks4", "SOCKS5":"socks5h"}
     base = ["curl", "-q", "--proto", "=https", "--silent", "--show-error",
             "--connect-timeout", "8", "--max-time", "20", "--max-filesize", "1048576",
-            "--output", "/dev/null", "--write-out", "%{json}"]
+            "--output", os.devnull, "--write-out", "%{json}"]
     if kind == "DIRECT":
         base += ["--noproxy", "*"]
     else:

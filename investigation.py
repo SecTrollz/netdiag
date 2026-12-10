@@ -3,7 +3,9 @@ import argparse
 import datetime
 import ipaddress
 import json
+import os
 import socket
+import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 import execution
@@ -42,11 +44,13 @@ def controls(ev, registry):
         addr = "["+ip+"]" if ":" in ip else ip
         rec, raw = ev.run("control-pinned",["curl","-q","--noproxy","*","--proto","=https",
             "--silent","--show-error","--connect-timeout","5","--max-time","12",
-            "--resolve",host+":443:"+addr,"--output","/dev/null","--write-out","%{json}",
+            "--resolve",host+":443:"+addr,"--output",os.devnull,"--write-out","%{json}",
             "https://"+host+"/"], timeout=15)
         try:
             data=json.loads(raw)
         except ValueError:
+            data={}
+        if not isinstance(data,dict):
             data={}
         result["pinned"][ip]={"record":rec["id"],"verified_response":
             rec.get("exit")==0 and data.get("ssl_verify_result")==0 and
@@ -81,17 +85,56 @@ def correlate(state):
                 ["destination service unavailable","local or upstream filtering","routing failure"],
                 "Inspect failed-route traces and compare contemporaneous external measurements.")
     for row in state.get("tls",{}).get("results",[]):
+        if row.get("sni_comparison",{}).get("different"):
+            add("SNI_BEHAVIOR_DIFFERENCE",{"ip":row["ip"],"details":row.get("handshake_details",{})},
+                ["legitimate virtual hosting","server TLS policy","network interference"],
+                "Compare authenticated measurements on an independently controlled network.")
         for mode, trust in row.get("trust",{}).items():
             if trust["status"]!="VERIFIED":
                 add("TLS_NOT_VERIFIED",{"ip":row["ip"],"trust_mode":mode,"record":trust["record"]},
                     ["certificate mismatch","trust configuration","handshake or tool failure"],
                     "Inspect complete presented chain and validation transcript.")
+    comparison=state.get("verified_path",{}).get("comparison",{})
+    if comparison and not comparison.get("baseline_eligible") and comparison.get("qualifying_alternatives"):
+        add("BASELINE_FAILED_ALTERNATIVE_VERIFIED",comparison,
+            ["different DNS or connection configuration","transient network variation"],
+            "Review per-attempt failure codes and destination authentication records.")
     for name, stage in state["stages"].items():
-        if stage["status"]!="COMPLETE":
+        if stage["status"] not in ("COMPLETE","RUNNING"):
             add("STAGE_"+stage["status"],{"stage":name,"detail":stage.get("detail")},
                 ["missing capability","unavailable input","execution failure"],"Inspect stage evidence.")
     return {"findings":findings,"attribution":"NOT_ESTABLISHED",
             "note":"No finding is not proof of network integrity. Collection success is not diagnostic success."}
+
+def write_report(ev,state):
+    paths=state.get("verified_path",{})
+    ownership=state.get("path_ownership",{})
+    report={"target":state["target"],"operator":ownership.get("operator","Local operator"),
+        "recommendation":paths.get("recommended_route"),"confidence":paths.get("confidence","UNAVAILABLE"),
+        "configuration_argv":paths.get("configuration_argv"),
+        "expected_body_sha256_on_reuse":paths.get("expected_body_sha256_on_reuse"),
+        "management_identities":ownership.get("identities",[]),
+        "management_observations":ownership.get("observations",[]),
+        "management_probes":ownership.get("probes",[]),
+        "path_inventory":ownership.get("paths",[]),
+        "findings":correlate(state)["findings"],
+        "reverse_dns":state.get("reverse_dns",{}),
+        "address_evidence":state.get("address_evidence",{}),
+        "forward_dnssec":state.get("dns",{}).get("local_validation",{}),
+        "tls_evidence":state.get("tls",{}),
+        "transport":state.get("transport",{}).get("transport",[]),
+        "physical_separation":"NOT_ESTABLISHED",
+        "comparison":paths.get("comparison",{}),
+        "reference_provenance":paths.get("reference_provenance"),
+        "explanation":paths.get("explanation","No path result available")}
+    execution.checkpoint(ev.root/"final-report.json",report)
+    print("\nNetDiag result:",report["explanation"],flush=True)
+    print("Management identity:",ownership.get("identity_status","UNAVAILABLE"),flush=True)
+    for row in report["path_inventory"]:
+        print(row["label"],"-",row["verified_attempts"],"/",row["total_attempts"],
+              "verified; infrastructure owner:",row["ownership"],flush=True)
+    print("Evidence:",ev.root/"final-report.json",flush=True)
+    return {"file":"final-report.json"}
 
 def investigate(args):
     ev=dns.Evidence(args.output)
@@ -123,7 +166,21 @@ def investigate(args):
         stage("resolution",lambda:resolve(ev,host,"target-resolution"))
         stage("dns",lambda:(dns.investigate(ev,host+".",args.trust_anchor),
                             read_json(ev.root/"dns-summary.json"))[1])
-        ips=sorted(set(args.ip or state.get("resolution",{}).get("addresses",[])))
+        origins={}
+        for ip in args.ip:
+            origins.setdefault(ip,[]).append({"source":"operator","trust":"OPERATOR_SUPPLIED"})
+        if not args.ip:
+            for ip in state.get("resolution",{}).get("addresses",[]):
+                if ipaddress.ip_address(ip).is_global:
+                    origins.setdefault(ip,[]).append({"source":"system","trust":"UNVERIFIED"})
+            for item in state.get("dns",{}).get("destination_candidates",[]):
+                ip=item["ip"]
+                if ipaddress.ip_address(ip).is_global:
+                    origins.setdefault(ip,[]).append(item)
+        state["address_evidence"]=origins
+        ips=sorted(origins,key=lambda ip:(
+            not any(x["trust"]=="DNSSEC_VALIDATED" for x in origins[ip]),
+            not any(x["trust"]=="ENCRYPTED_RESOLVER_RESPONSE" for x in origins[ip]),ip))
         if not args.ip:
             # Do not automatically connect to private addresses returned by unexpected DNS.
             ips=[x for x in ips if ipaddress.ip_address(x).is_global]
@@ -162,11 +219,16 @@ def investigate(args):
                     seen.add(key)
                 return rows
             stage("proxy",proxy_stage)
-        stage("verified_path",lambda:verified_path.recover(ev,args.url,ips,
-            args.ca_bundle,args.spki_pin,args.body_sha256,[],3))
-        if args.operator:
-            stage("path_ownership",lambda:path_ownership.collect(ev,args.operator,
-                state.get("verified_path",{})))
+        def verify_stage():
+            bundle=ev.root/"reference-ca.pem" if args.ca_bundle else None
+            if bundle and not bundle.is_file():
+                bundle.write_bytes(args.ca_bundle.read_bytes())
+            return verified_path.recover(ev,args.url,ips,bundle,args.spki_pin,args.body_sha256,args.authorized_proxy,3)
+        stage("verified_path",verify_stage)
+        stage("path_ownership",lambda:path_ownership.collect(ev,args.operator or "Local operator",
+            state.get("verified_path",{})))
+        stage("reverse_dns",lambda:dns.reverse_evidence(ev,ips,args.trust_anchor))
+        stage("final_report",lambda:write_report(ev,state))
         status="COLLECTED" if all(x["status"]=="COMPLETE" for x in state["stages"].values()) else "PARTIAL"
     except KeyboardInterrupt:
         status="INTERRUPTED"
@@ -176,6 +238,10 @@ def investigate(args):
         save()
         ev.seal(status)
     print(path,flush=True)
+    if status=="INTERRUPTED":
+        return 130
+    if not state.get("verified_path",{}).get("recommended_route"):
+        return 2
     return 0 if status=="COLLECTED" else 1
 
 def main():
@@ -188,6 +254,7 @@ def main():
     p.add_argument("--operator",help="Name or chosen label for path inventory")
     p.add_argument("--spki-pin")
     p.add_argument("--body-sha256")
+    p.add_argument("--authorized-proxy",action="append",default=[],help="Explicitly authorized HTTPS proxy endpoint")
     p.add_argument("--routing-lookup",action="store_true")
     p.add_argument("--external-measurements",type=Path)
     p.add_argument("--pac")
@@ -197,11 +264,17 @@ def main():
     p.add_argument("--adb-serial")
     p.add_argument("--extended-readonly",action="store_true")
     args=p.parse_args()
+    if not args.operator and sys.stdin.isatty():
+        args.operator=input("Your name or chosen label: ").strip() or "Local operator"
     try:
         proxy.https_url(args.url)
         dns.dns_name(urlsplit(args.url).hostname)
         if not 1 <= (urlsplit(args.url).port or 443) <= 65535:
             raise ValueError("Invalid port")
+        verified_path.validate_proxy_urls(args.authorized_proxy)
+        for reference in (args.ca_bundle,args.trust_anchor):
+            if reference and not reference.is_file():
+                raise ValueError("Reference file unavailable: "+str(reference))
         args.ip=sorted({str(ipaddress.ip_address(x)) for x in args.ip})
         if len(args.ip)>16:
             raise ValueError("At most 16 explicit addresses")
