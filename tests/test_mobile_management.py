@@ -57,3 +57,41 @@ class MobileManagementTests(unittest.TestCase):
             self.assertTrue((ev.root / result['evidence_file']).is_file())
         read.assert_not_called()
         self.assertEqual(result['providers'][0]['inventory_query'], 'DEPLOYMENT_AUTHORIZATION_UNAVAILABLE')
+
+    def test_apple_uses_single_device_for_release_and_resolves_assigned_service(self):
+        serial = 'ABCD1234'
+        with patch('mobile_management.read', side_effect=[
+            ('OK', {'data': [{'id': 'device-123', 'type': 'orgDevices',
+                             'attributes': {'serialNumber': serial, 'status': 'ASSIGNED'}}]}),
+            ('OK', {'data': {'id': 'device-123', 'type': 'orgDevices', 'attributes': {
+                'serialNumber': serial, 'status': 'ASSIGNED', 'releasedFromOrgDateTime': None,
+            }}}),
+            ('OK', {'data': {'id': 'server-123', 'type': 'mdmServers',
+                             'attributes': {'serverName': 'Example MDM', 'serverType': 'MDM'}}}),
+        ]) as read:
+            result = mobile_management.apple(serial, 'token')
+        self.assertEqual([call.args[1] for call in read.call_args_list], [
+            '/orgDevices', '/orgDevices/device-123', '/orgDevices/device-123/assignedServer',
+        ])
+        self.assertNotIn('releasedFromOrgDateTime', read.call_args_list[0].args[2]['fields[orgDevices]'])
+        self.assertIn('releasedFromOrgDateTime', read.call_args_list[1].args[2]['fields[orgDevices]'])
+        self.assertEqual(result['matches'][0]['assigned_service']['name'], 'Example MDM')
+
+    def test_android_rechecks_previous_enrollments_only_inside_configured_enterprise(self):
+        enterprise = 'enterprises/example'
+        current = enterprise + '/devices/current'
+        previous = enterprise + '/devices/previous'
+        serial = 'ABCD1234'
+        with patch('mobile_management.read', side_effect=[
+            ('OK', {'name': enterprise}),
+            ('OK', {'devices': [{'name': current, 'hardwareInfo': {'serialNumber': serial},
+                                 'previousDeviceNames': ['enterprises/other/devices/outside', previous]}]}),
+            ('OK', {'name': previous, 'hardwareInfo': {'serialNumber': serial},
+                    'enrollmentTime': '2025-01-01T00:00:00Z'}),
+        ]) as read:
+            result = mobile_management.android(serial, 'token', enterprise)
+        self.assertEqual(read.call_count, 3)
+        self.assertEqual(read.call_args.args[1], '/' + previous)
+        self.assertEqual(result['matches'][0]['previous_enrollments'], [{
+            'name': previous, 'query': 'OK', 'enrollmentTime': '2025-01-01T00:00:00Z',
+        }])

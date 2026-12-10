@@ -139,3 +139,21 @@ page limits, and empty scoped inventories appear as distinct results. Apple
 Business Manager inventory and Android Management device records cover the
 provisioned services. MDM audit logs, administrator authority, and earlier
 organizational relationships may require separate provider access.
+
+
+The Apple collector uses the serial filter on the organization inventory,
+then reads the matching device resource for its release date. If assigned,
+it also reads the device's assigned management service using Apple's
+read-only endpoint. The Android collector includes previous enrollment
+resource names and policy sync time when Google exposes them. It follows up
+on up to five previous records in the same enterprise and checks the serial
+again before including their timestamps. Missing prior records are reported. They do not
+provide an administrator audit trail.
+
+Provider contracts used for these checks:
+
+- [Apple organization devices](https://developer.apple.com/documentation/applebusinessapi/get-org-devices)
+- [Apple device attributes and release date](https://developer.apple.com/documentation/applebusinessapi/orgdevice/attributes-data.dictionary)
+- [Apple assigned management service](https://developer.apple.com/documentation/applebusinessapi/get-the-assigned-server-information-for-an-orgdevice)
+- [Google Android Management discovery document](https://androidmanagement.googleapis.com/$discovery/rest?version=v1)
+- [Microsoft directory audit API](https://learn.microsoft.com/en-us/graph/api/directoryaudit-list?view=graph-rest-1.0)

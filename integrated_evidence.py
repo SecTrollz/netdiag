@@ -137,10 +137,21 @@ def render_report(report):
             for record in row['matches']:
                 details = [f'{field}={record[field]}' for field in (
                     'inventory_status', 'added_at', 'released_at', 'appliedState',
+                    'detail_query', 'assigned_service_query', 'lastPolicySyncTime',
                     'enrollmentTime', 'lastStatusReportTime',
                 ) if record.get(field) is not None]
                 lines.append('%s %s' % (record.get('id') or record.get('name') or 'Inventory record',
                                          ', '.join(details)))
+                if record.get('assigned_service'):
+                    service = record['assigned_service']
+                    lines.append('Assigned management service %s (%s)' % (service['name'], service['id']))
+                for previous in record.get('previous_enrollments', []):
+                    lines.append('Previous enrollment %s: %s; enrollment time %s' %
+                                 (previous['name'], previous['query'], previous.get('enrollmentTime') or 'unavailable'))
+                if isinstance(record.get('previousDeviceNames'), list) and record['previousDeviceNames']:
+                    lines.append('Previous Android device records: ' + ', '.join(
+                        name for name in record['previousDeviceNames'] if isinstance(name, str)
+                    ))
     comparison = report.get('management_reference', {})
     if comparison.get('sources'):
         lines += ['', 'Management export evidence']
