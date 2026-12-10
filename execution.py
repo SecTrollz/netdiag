@@ -85,7 +85,7 @@ def capabilities():
         "proxy": ["settings", "get", "global", "http_proxy"]
     }.items():
         probes[name] = execute(argv)
-    return {"platform": platform.platform(), "uid": os.getuid(),
+    return {"platform": platform.platform(), "uid": os.getuid() if hasattr(os, "getuid") else None,
             "probes": probes, "source_selection": {
                 ip: route_source(ip) for ip in ("1.1.1.1", "2606:4700:4700::1111")},
             "interfaces": interface_names()}
