@@ -157,3 +157,44 @@ Provider contracts used for these checks:
 - [Apple assigned management service](https://developer.apple.com/documentation/applebusinessapi/get-the-assigned-server-information-for-an-orgdevice)
 - [Google Android Management discovery document](https://androidmanagement.googleapis.com/$discovery/rest?version=v1)
 - [Microsoft directory audit API](https://learn.microsoft.com/en-us/graph/api/directoryaudit-list?view=graph-rest-1.0)
+
+## Report suspected unauthorized device management
+
+Add `--report-incident` to a new investigation, or run intake on a report
+you already have:
+
+    python investigation.py --report-incident-from netdiag-evidence-01
+
+The operator can cancel the intake. An incident is recorded when the operator
+states they acquired the device by purchase or lawful gift and says the
+management was both unexpected and unauthorized. For gifts, intake separately
+asks whether the transfer happened in Texas and whether a written agreement
+was attached at transfer. The answers document the operator's account. They
+cannot independently establish ownership, consent, legality, or the effect
+of a contract. The intake checks the sealed evidence bundle before it records
+any statements.
+
+By default, reports go to the private ledger at
+`~/.netdiag/incident-ledger.sqlite3`. On a maintainer's collection host, set
+`NETDIAG_INCIDENT_LEDGER` or pass `--incident-ledger PATH` to use a common
+ledger. Open the maintainer inbox with:
+
+    python investigation.py --incident-inbox
+
+Accepted reports appear in the inbox immediately. Add `--incident-watch` to
+stream notices to the maintainer's running terminal. The ledger retains a
+minimal incident notice and a private duplicate-detection key. The operator's
+answers and optional draft stay in a private case folder next to their own
+evidence bundle. Keep the ledger and case folder in private locations. The
+optional consent-withdrawal request is saved as a draft
+for the operator to address and send. NETDIAG does not email it, change device
+settings, or contact the management portal through the reporting workflow.
+
+The operator previews the exact redacted JSON and can save it for public
+archiving. To mirror the same record onto independent archive directories,
+repeat `--incident-archive-dir PATH` when starting intake. NETDIAG shows the
+destinations and confirms the copy separately. An archive host can serve
+those directories. NETDIAG does not configure hosting or submit the record
+to a third-party web archive. The public JSON contains no contact details,
+device identifiers, organization names, private answers, or evidence hashes.
+It describes a self-reported dispute and the general technical observation.

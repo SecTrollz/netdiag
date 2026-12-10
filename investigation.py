@@ -5,6 +5,7 @@ import ipaddress
 import json
 import os
 import socket
+import sqlite3
 import sys
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -23,6 +24,7 @@ import autonomous
 import management_reference
 import graph_management
 import mobile_management
+import incident_reporting
 
 def read_json(path):
     return json.loads(Path(path).read_text())
@@ -320,6 +322,9 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--url", help="Run the full investigation against an authorized HTTPS destination")
+    mode.add_argument("--report-incident-from", type=Path, metavar="EVIDENCE",
+                      help="Run incident intake using an existing sealed investigation")
+    mode.add_argument("--incident-inbox", action="store_true", help="Display notices from the incident ledger")
     mode.add_argument("--device-only", action="store_true", help="Investigate local device management only")
     p.add_argument("--output", type=Path, help="New directory for evidence")
     p.add_argument("--ip",action="append",default=[])
@@ -343,11 +348,36 @@ def main():
     p.add_argument("--test-proxies",action="store_true")
     p.add_argument("--adb-serial")
     p.add_argument("--extended-readonly",action="store_true")
+    p.add_argument("--report-incident", action="store_true", help="Offer incident intake after this run")
+    p.add_argument("--incident-watch", action="store_true",
+                   help="Stream new notices when used with --incident-inbox")
+    p.add_argument("--incident-ledger", type=Path, help="Private maintainer ledger path")
+    p.add_argument("--incident-archive-dir", action="append", type=Path, default=[],
+                   help="Optional archive mirror directory; repeat for multiple archives")
     args=p.parse_args()
+    ledger = args.incident_ledger if args.incident_ledger is not None else incident_reporting.default_ledger()
+    if args.report_incident and (args.report_incident_from or args.incident_inbox):
+        p.error("--report-incident applies when running a new investigation")
+    if args.incident_watch and not args.incident_inbox:
+        p.error("--incident-watch requires --incident-inbox")
+    if args.incident_inbox:
+        try:
+            if args.incident_watch:
+                incident_reporting.watch_notices(ledger)
+            else:
+                print(json.dumps(incident_reporting.list_notices(ledger), indent=2))
+        except KeyboardInterrupt:
+            return 130
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            p.exit(2, "Incident ledger error: " + str(exc) + "\n")
+        return 0
+    if args.report_incident_from:
+        return run_incident(args.report_incident_from, ledger, args.incident_archive_dir)
     if args.output is None:
         args.output = Path("netdiag-evidence-" + uuid4().hex[:12])
     if not args.url:
-        return investigate_device(args)
+        result = investigate_device(args)
+        return finish_run(args, ledger, result)
     try:
         proxy.https_url(args.url)
         dns.dns_name(urlsplit(args.url).hostname)
@@ -370,7 +400,25 @@ def main():
             raise ValueError("Invalid PAC fingerprint")
     except ValueError as exc:
         p.error(str(exc))
-    return investigate(args)
+    result = investigate(args)
+    return finish_run(args, ledger, result)
+
+
+def finish_run(args, ledger, status):
+    if args.report_incident and status != 130:
+        return run_incident(args.output, ledger, args.incident_archive_dir) or status
+    return status
+
+
+def run_incident(evidence, ledger, archive_dirs):
+    try:
+        incident_reporting.run(evidence, ledger, archive_dirs)
+    except (OSError, ValueError, KeyError, TypeError, sqlite3.Error) as exc:
+        print("Incident intake error:", exc, file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        return 130
+    return 0
 
 if __name__=="__main__":
     raise SystemExit(main())
