@@ -125,6 +125,22 @@ def render_report(report):
                                   grant['scope'], ', '.join(grant['allowed_actions']), grant['assessment']))
             for query, status in row['queries'].items():
                 lines.append('%s: %s' % (query, status))
+    mobile = report.get('mobile_management', {})
+    if mobile:
+        lines += ['', 'Apple and Android management evidence', mobile['evidence_file']]
+        for row in mobile['providers']:
+            label = row.get('organization') or row['provider']
+            lines.append('%s: %s; query %s; local records %s' %
+                         (label, row['assessment'], row['inventory_query'], ', '.join(row['local_records'])))
+            if 'organization_query' in row:
+                lines.append('Organization lookup: ' + row['organization_query'])
+            for record in row['matches']:
+                details = [f'{field}={record[field]}' for field in (
+                    'inventory_status', 'added_at', 'released_at', 'appliedState',
+                    'enrollmentTime', 'lastStatusReportTime',
+                ) if record.get(field) is not None]
+                lines.append('%s %s' % (record.get('id') or record.get('name') or 'Inventory record',
+                                         ', '.join(details)))
     comparison = report.get('management_reference', {})
     if comparison.get('sources'):
         lines += ['', 'Management export evidence']

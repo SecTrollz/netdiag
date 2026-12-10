@@ -120,3 +120,22 @@ principals, scopes, and any conditions or exclusions the API returns. Graph
 errors and pagination bounds are reported. These grants describe the directory
 role evidence. Full per-person effective access also depends on principal and
 group membership, conditional controls, and Intune RBAC.
+
+## Deploy live Apple and Android inventory checks
+
+NETDIAG enables the applicable check automatically when it can read a local
+hardware serial and the deployment provides authorized API access. Supply
+short-lived credentials through the deployment's secret store under
+`NETDIAG_APPLE_ACCESS_TOKEN` for Apple Business Manager or
+`NETDIAG_ANDROID_ACCESS_TOKEN` for Google Android Management. For Android, also
+configure the authorized enterprise resource in `NETDIAG_ANDROID_ENTERPRISE`
+as `enterprises/ID`. Credentials are excluded from evidence and diagnostic
+child processes.
+
+The report links matched inventory records to the local serial transcript and
+includes available enrollment, release, and last-device-status timestamps.
+Only records matching the device are saved. Missing serials, denied requests,
+page limits, and empty scoped inventories appear as distinct results. Apple
+Business Manager inventory and Android Management device records cover the
+provisioned services. MDM audit logs, administrator authority, and earlier
+organizational relationships may require separate provider access.

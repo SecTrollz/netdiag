@@ -46,7 +46,9 @@ class Evidence:
         record = {"id": ident, "argv": argv, "started": utc()}
         start = time.monotonic()
         env = {k: v for k, v in os.environ.items()
-               if k.lower() not in ("http_proxy", "https_proxy", "all_proxy", "no_proxy")}
+               if k.lower() not in ("http_proxy", "https_proxy", "all_proxy", "no_proxy")
+               and k.upper() not in ("NETDIAG_GRAPH_CLIENT_SECRET", "NETDIAG_APPLE_ACCESS_TOKEN",
+                             "NETDIAG_ANDROID_ACCESS_TOKEN")}
         try:
             p = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, env=env)
             out, err = p.stdout, p.stderr

@@ -11,9 +11,11 @@ import path_ownership
 def registry(system, android):
     methods = path_ownership.probes(system, android)
     if android:
-        methods += [('android-policy', ['dumpsys', 'device_policy'])]
+        methods += [('android-policy', ['dumpsys', 'device_policy']),
+                    ('android-device-serial', ['getprop', 'ro.serialno'])]
     elif system == 'Darwin':
-        methods += [('apple-enrollment-profiles', ['profiles', 'list', '-type', 'configuration'])]
+        methods += [('apple-enrollment-profiles', ['profiles', 'list', '-type', 'configuration']),
+                    ('apple-device-serial', ['ioreg', '-rd1', '-c', 'IOPlatformExpertDevice'])]
     elif system == 'Windows':
         methods += [('windows-mdm-enrollments', ['reg', 'query', r'HKLM\SOFTWARE\Microsoft\Enrollments'])]
     return methods
@@ -21,7 +23,14 @@ def registry(system, android):
 
 def interpret(label, raw):
     facts = []
-    if label in ('android-owners', 'android-owner-fallback'):
+    if label in ('apple-device-serial', 'android-device-serial'):
+        lines = re.findall(r'"IOPlatformSerialNumber"\s*=\s*"([^"]+)"', raw) if label.startswith('apple') else [raw.strip()]
+        for value in lines:
+            if re.fullmatch(r'[A-Za-z0-9-]{4,64}', value) and value.lower() not in (
+                'unknown', 'null', 'none', '00000000'
+            ):
+                facts.append(('device_serial', value))
+    elif label in ('android-owners', 'android-owner-fallback'):
         for line in raw.splitlines():
             if re.search(r'\b(DeviceOwner|ProfileOwner|Device Owner|Profile Owner)\b', line, re.I):
                 for value in path_ownership.observations(label, line):
