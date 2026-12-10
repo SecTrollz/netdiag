@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "reference_date": "2026-12-09",
+  "review_after_days": 7,
+  "domain": "example.com",
+  "status": "externally_corroborated_not_permanent",
+  "A": [
+    "104.20.23.154",
+    "172.66.147.243"
+  ],
+  "AAAA": [
+    "2606:4700:10::6814:179a",
+    "2606:4700:10::ac42:93f3"
+  ],
+  "ttl_seconds": 300,
+  "sources": [
+    {
+      "url": "https://intodns.ro/example.com?refresh=1",
+      "observation": "Both address families reported by authoritative-server checks"
+    },
+    {
+      "url": "https://dnssec-debugger.verisignlabs.com/example.com",
+      "observation": "IPv4 corroboration and DNSSEC diagnostic evidence"
+    },
+    {
+      "url": "https://dnsrate.com/example.com/trace",
+      "observation": "Authoritative IPv4 trace"
+    },
+    {
+      "url": "https://pikonetwork.com/dns/example.com",
+      "observation": "Both families via Cloudflare"
+    }
+  ],
+  "control_providers": [
+    {
+      "name": "Cloudflare",
+      "ipv4": [
+        "1.1.1.1",
+        "1.0.0.1"
+      ]
+    },
+    {
+      "name": "Google",
+      "ipv4": [
+        "8.8.8.8",
+        "8.8.4.4"
+      ]
+    },
+    {
+      "name": "Quad9",
+      "ipv4": [
+        "9.9.9.9",
+        "149.112.112.112"
+      ]
+    }
+  ],
+  "notes": "Reference for comparison only. Address rotation is possible. Do not replace from local resolver results. Provider TCP checks alone do not authenticate DNS."
+}
