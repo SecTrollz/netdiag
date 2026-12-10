@@ -1,92 +1,219 @@
-NETDIAG PROPRIETARY SOURCE-AVAILABLE LICENSE
+MDMCHECK PROPRIETARY SOURCE-AVAILABLE LICENSE
 Version 1.0
 
-Licensor: Evan Hamilton saurage (GitHub account: sectrollz), sole author and copyright holder of the Licensed Work.
-Licensed Work: netdiag, including all source code, object code, documentation, configuration, and assets in the repository at github.com/sectrollz/netdiag.
-Copyright: (c) 2026 Evan Hamilton saurage. All rights reserved.
+Licensor: Evan Hamilton Saurage (GitHub account: SecTrollz), sole author and
+copyright holder.
 
-BY DOWNLOADING, COPYING, OR USING ANY PART OF THE LICENSED WORK, YOU ACCEPT THIS LICENSE AS A BINDING CONTRACT. IF YOU DO NOT ACCEPT, DO NOT USE THE LICENSED WORK.
+Licensed Work: MDMcheck, including all source code, object code,
+documentation, configuration, and assets in the repository at
+github.com/SecTrollz/netdiag.
+
+Copyright: (c) 2026 Evan Hamilton Saurage. All rights reserved.
+
+BY DOWNLOADING, COPYING, OR USING ANY PART OF THE LICENSED WORK, YOU ACCEPT
+THIS LICENSE AS A BINDING CONTRACT. IF YOU DO NOT ACCEPT, DO NOT USE THE
+LICENSED WORK.
 
 1. DEFINITIONS
 
-1.1 "Licensed Work" means the work identified above, in any form, including all copies, modifications, and portions.
+1.1 "Licensed Work" means MDMcheck, the work identified above, in any form,
+including all copies, modifications, and portions.
 
-1.2 "Derivative Work" means any work that copies, adapts, translates, ports, refactors, restructures, renames, wraps, decompiles, or otherwise incorporates any portion of the Licensed Work, in any language or medium, including any work produced by automated transformation of the Licensed Work.
+1.2 "Derivative Work" means any work that copies, adapts, translates, ports,
+refactors, restructures, renames, wraps, decompiles, or otherwise incorporates
+any portion of the Licensed Work, in any language or medium, including any work
+produced by automated transformation of the Licensed Work.
 
-1.3 "Commercial Use" means any use that is intended to generate, or does generate, revenue, cost savings, or other economic benefit for You or any third party, including internal use in the operation of a business, and including use in the provision of any product or service to third parties.
+1.3 "Commercial Use" means any use of the Licensed Work, directly or
+indirectly, that generates revenue, cost savings, or other economic benefit for
+You or any third party, including without limitation SaaS products,
+subscription services, consulting projects, internal business systems, or any
+deployment where the operator derives monetary benefit.
 
-1.4 "Competing Offering" means any product or service that provides functionality substantially similar to the functionality of the Licensed Work, whether or not it was built using the Licensed Work.
+1.4 "Non-Commercial Use" means personal projects, academic research,
+educational purposes, and evaluation only, with no revenue generated.
 
-1.5 "You" means the individual or entity exercising rights under this License.
+1.5 "Competing Offering" means any product or service that provides
+functionality substantially similar to the functionality of the Licensed Work,
+whether or not it was built using the Licensed Work.
+
+1.6 "You" means the individual or entity exercising rights under this License.
 
 2. GRANT OF LIMITED RIGHTS
 
-2.1 Subject to full compliance with this License, the Licensor grants You a limited, non-exclusive, non-transferable, non-sublicensable, revocable license to: (a) view and read the Licensed Work; (b) run the Licensed Work privately for personal evaluation, study, and testing; and (c) use the Licensed Work for non-commercial internal purposes that do not constitute Commercial Use and do not involve distribution of any kind.
+2.1 Subject to full compliance with this License, the Licensor grants You a
+limited, non-exclusive, non-transferable, non-sublicensable, revocable license
+to: (a) view and read the Licensed Work; (b) run the Licensed Work privately
+for Non-Commercial Use; and (c) modify the Licensed Work solely for
+Non-Commercial Use, provided any such modification remains subject to this
+License.
 
-2.2 All other rights are expressly reserved by the Licensor. No right is granted by implication, estoppel, or otherwise. Any use not expressly permitted in Section 2.1 is outside the scope of this License and is unlicensed.
+2.2 All other rights are expressly reserved by the Licensor. No right is
+granted by implication, estoppel, or otherwise. Any use not expressly permitted
+in Section 2.1 is outside the scope of this License and is unlicensed.
 
-3. PROHIBITED USES
+3. RESTRICTIONS
 
-Without the Licensor's prior written consent or a paid commercial license, You must not:
+Without the Licensor's prior written consent or a paid commercial license, You
+must not:
 
-3.1 Monetize. Make any Commercial Use of the Licensed Work or any Derivative Work. The Licensor is the sole party entitled to derive commercial value from the Licensed Work.
+3.1 Monetize. Make any Commercial Use of the Licensed Work or any Derivative
+Work. The Licensor is the sole party entitled to derive commercial value from
+the Licensed Work.
 
-3.2 Offer as a service. Provide the Licensed Work, or any Derivative Work, to third parties as a hosted, managed, subscription, or software-as-a-service offering, whether free or paid.
+3.2 Offer as a service. Provide the Licensed Work, or any Derivative Work, to
+third parties as a hosted, managed, subscription, or software-as-a-service
+offering, whether free or paid. This includes any use that constitutes a
+Competing Offering.
 
-3.3 Embed. Incorporate, link, bundle, or ship the Licensed Work, or any Derivative Work, into any product or service offered to third parties for a fee or other consideration.
+3.3 Embed. Incorporate, link, bundle, or ship the Licensed Work, or any
+Derivative Work, into any product or service offered to third parties for a fee
+or other consideration.
 
-3.4 Extract substantial value. Use the Licensed Work, or any Derivative Work, in any manner that derives substantial commercial value from its functionality without compensating the Licensor.
+3.4 Extract substantial value. Use the Licensed Work, or any Derivative Work, in
+any manner that derives substantial commercial value from its functionality
+without compensating the Licensor.
 
-3.5 Redistribute. Copy, publish, distribute, sublicense, sell, rent, lease, or otherwise make the Licensed Work, or any Derivative Work, available to any third party, in source or object form.
+3.5 Redistribute. Copy, publish, distribute, sublicense, sell, rent, lease, or
+otherwise make the Licensed Work, or any Derivative Work, available to any third
+party, in source or object form, including as a standalone product or
+substantial portion thereof.
 
-3.6 Reuse to rebuild. Use the Licensed Work, or any Derivative Work, as the basis for, or as reference material in the creation of, any Competing Offering.
+3.6 Reuse to rebuild. Use the Licensed Work, or any Derivative Work, as the
+basis for, or as reference material in the creation of, any Competing Offering.
 
-3.7 Independent development required. Any person or entity that wishes to achieve the same or a substantially similar goal or functionality as the Licensed Work must independently design and write their own implementation, without copying, adapting, translating, porting, or reusing any portion of the Licensed Work. Achieving a comparable result by reusing the Licensor's implementation is not permitted.
+3.7 Independent development required. Any person or entity that wishes to
+achieve the same or a substantially similar goal or functionality as the
+Licensed Work must independently design and write their own implementation,
+without copying, adapting, translating, porting, or reusing any portion of the
+Licensed Work.
 
-3.8 Circumvent. Evade any restriction in this License by renaming, refactoring, obfuscating, reformatting, reimplementing in another language, splitting the Licensed Work into components, or interposing any wrapper or intermediary layer.
+3.8 Circumvent. Evade any restriction in this License by renaming, refactoring,
+obfuscating, reformatting, reimplementing in another language, splitting the
+Licensed Work into components, or interposing any wrapper or intermediary layer.
 
-3.9 Remove notices. Alter, obscure, or remove any copyright, license, or attribution notice in the Licensed Work.
+3.9 Remove notices. Alter, obscure, or remove any copyright, license, or
+attribution notice in the Licensed Work.
 
-4. COMMERCIAL LICENSING AND WRITTEN CONSENT
+4. NAMES AND MARKS — NOT LICENSED TO ANYONE
 
-4.1 The Licensor may, at the Licensor's sole discretion, grant a paid commercial license or written consent permitting specified uses that would otherwise be prohibited by Section 3.
+4.1 This License grants no rights, and licenses no name or mark, to any person
+or entity.
 
-4.2 Consent is valid only if given in writing and signed by the Licensor, or sent from an email address the Licensor publicly designates for licensing inquiries. No employee, agent, or third party may grant consent on the Licensor's behalf.
+4.2 The names "MDMcheck" and "SecTrollz," together with the name "netdiag" as
+used for the repository, and any associated logos, are the exclusive identifiers
+of the Licensor. No license, permission, or right of any kind in these names is
+granted to anyone under this License or otherwise.
 
-4.3 Consent is limited to its stated scope and duration, is non-transferable, and may be conditioned on payment of fees, reporting, attribution, or other terms.
+4.3 You may not use "MDMcheck," "SecTrollz," or "netdiag" in any product name,
+service name, company name, domain name, repository name, package name,
+username, handle, or branding, and may not use them in any way that suggests
+affiliation with, endorsement by, or origin from the Licensor.
 
-4.4 Silence, non-response, or the absence of enforcement does not constitute consent or waiver.
+4.4 You may not register, apply to register, or claim any trademark, service
+mark, trade name, or other right in "MDMcheck," "SecTrollz," or "netdiag," or in
+any name confusingly similar to them.
 
-4.5 Licensing inquiries: [YOUR CONTACT EMAIL]
+5. COMMERCIAL LICENSING AND WRITTEN CONSENT
 
-5. CONTRIBUTIONS
+5.1 The Licensor may, at the Licensor's sole discretion, grant a paid commercial
+license or written consent permitting specified uses that would otherwise be
+prohibited by Section 3.
 
-5.1 The Licensor does not accept unsolicited contributions except under a separate written agreement assigning copyright in the contribution to the Licensor. Absent such an agreement, no contribution is accepted, and You grant no rights in any submission by making it.
+5.2 Consent is valid only if given in writing and signed by the Licensor, or
+sent from an email address the Licensor publicly designates for licensing
+inquiries. No employee, agent, or third party may grant consent on the
+Licensor's behalf.
 
-6. TRADEMARKS
+5.3 Consent is limited to its stated scope and duration, is non-transferable,
+and may be conditioned on payment of fees, reporting, attribution, or other
+terms.
 
-6.1 This License grants no rights in any name, logo, or trademark of the Licensor, including "netdiag" and "sectrollz." You may not use them in a way that suggests affiliation with, endorsement by, or origin from the Licensor.
+5.4 Silence, non-response, or the absence of enforcement does not constitute
+consent or waiver.
 
-7. TERMINATION AND REMEDIES
+5.5 Licensing inquiries: evansaurage23@gmail.com
 
-7.1 This License terminates automatically, without notice, upon any breach by You. On termination, You must immediately cease all use of the Licensed Work and destroy all copies in Your possession or control.
+6. CONTRIBUTIONS
 
-7.2 Any use of the Licensed Work after termination, or any use outside the scope of Section 2.1, is unauthorized and constitutes infringement of the Licensor's copyright and breach of this License.
+6.1 The Licensor does not accept unsolicited contributions except under a
+separate written agreement assigning copyright in the contribution to the
+Licensor. Absent such an agreement, no contribution is accepted, and You grant
+no rights in any submission by making it.
 
-7.3 The Licensor is entitled to all remedies available at law or in equity, including injunctive relief, actual damages, disgorgement of profits, statutory damages where available, and recovery of reasonable attorneys' fees and costs.
+7. TERMINATION
 
-7.4 Sections 3, 6, 7, 8, and 9 survive termination.
+7.1 This License terminates automatically, without notice, upon any breach by
+You.
 
-8. DISCLAIMER AND LIMITATION OF LIABILITY
+7.2 On termination, You must immediately cease all use of the Licensed Work and
+destroy all copies in Your possession or control.
 
-8.1 THE LICENSED WORK IS PROVIDED "AS IS," WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT.
+7.3 Any use of the Licensed Work after termination, or any use outside the scope
+of Section 2.1, is unauthorized and constitutes infringement of the Licensor's
+copyright and breach of this License.
 
-8.2 TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE LICENSOR SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR FOR ANY LOSS OF PROFITS, DATA, OR BUSINESS, ARISING FROM OR RELATED TO THE LICENSED WORK OR THIS LICENSE, EVEN IF ADVISED OF THE POSSIBILITY.
+7.4 The Licensor is entitled to all remedies available at law or in equity,
+including injunctive relief, actual damages, disgorgement of profits, statutory
+damages where available, and recovery of reasonable attorneys' fees and costs.
 
-9. GOVERNING LAW AND GENERAL
+7.5 Sections 3, 4, 7, 8, 9, 10, 11, 12, and 13 survive termination.
 
-9.1 This License is governed by the laws of [YOUR JURISDICTION], without regard to conflict-of-law rules, and the courts located there have exclusive jurisdiction over any dispute.
+8. DISCLAIMER OF WARRANTY
 
-9.2 This License is the entire agreement concerning the Licensed Work and supersedes all prior discussions. No waiver is effective unless in writing. If any provision is held unenforceable, it is modified to the minimum extent necessary and the remainder stays in effect.
+8.1 THE LICENSED WORK IS PROVIDED "AS IS," WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE, TITLE, AND NON-INFRINGEMENT. THE LICENSOR DOES NOT WARRANT THAT THE
+LICENSED WORK WILL BE ERROR-FREE OR UNINTERRUPTED.
 
-9.3 The Licensor may publish revised versions of this License; a version applies to the Licensed Work as released under it.
+9. LIMITATION OF LIABILITY
+
+9.1 TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE LICENSOR SHALL NOT BE LIABLE FOR
+ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR FOR ANY
+LOSS OF PROFITS, DATA, OR BUSINESS, ARISING FROM OR RELATED TO THE LICENSED WORK
+OR THIS LICENSE, EVEN IF ADVISED OF THE POSSIBILITY.
+
+10. INDEMNIFICATION
+
+10.1 You agree to indemnify, defend, and hold harmless the Licensor from and
+against any and all claims, damages, losses, liabilities, costs, and expenses
+(including reasonable attorneys' fees) arising out of or related to Your use of
+the Licensed Work or Your breach of this License.
+
+11. EXPORT CONTROL
+
+11.1 You agree to comply with all applicable export laws and regulations,
+including the Export Administration Regulations of the United States, and not to
+export or re-export the Licensed Work in violation of any such restrictions,
+laws, or regulations.
+
+12. GOVERNING LAW AND JURISDICTION
+
+12.1 This License is governed by the laws of the State of North Carolina and
+under protections issued by the United States of America, without regard to
+conflict-of-law rules.
+
+12.2 The courts located in the State of North Carolina have exclusive
+jurisdiction over any dispute arising out of or related to this License.
+
+13. GENERAL PROVISIONS
+
+13.1 Severability. If any provision of this License is held to be invalid,
+unlawful, or unenforceable by a court of competent jurisdiction, that provision
+shall be enforced to the maximum extent permissible so as to effect the intent
+of the parties, and the remainder of this License shall continue in full force
+and effect.
+
+13.2 Entire Agreement. This License constitutes the entire agreement between You
+and the Licensor concerning the Licensed Work and supersedes all prior or
+contemporaneous discussions, representations, and agreements.
+
+13.3 Waiver. No waiver of any provision of this License shall be effective
+unless in writing and signed by the Licensor. No failure or delay in enforcing
+any provision shall constitute a waiver.
+
+13.4 Survival. The provisions of Sections 3, 4, 7, 8, 9, 10, 11, 12, and 13
+shall survive any termination of this License.
+
+13.5 Contact. All notices and licensing inquiries shall be directed to:
+evansaurage23@gmail.com
