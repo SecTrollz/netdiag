@@ -11,6 +11,7 @@ import dns_evidence as dns
 import transport_routing as transport
 import tls_http as tls
 import proxy_android as proxy
+import verified_path
 
 def read_json(path):
     return json.loads(Path(path).read_text())
@@ -160,6 +161,8 @@ def investigate(args):
                     seen.add(key)
                 return rows
             stage("proxy",proxy_stage)
+        stage("verified_path",lambda:verified_path.recover(ev,args.url,ips,
+            args.ca_bundle,args.spki_pin,args.body_sha256,[],3))
         status="COLLECTED" if all(x["status"]=="COMPLETE" for x in state["stages"].values()) else "PARTIAL"
     except KeyboardInterrupt:
         status="INTERRUPTED"
@@ -178,6 +181,8 @@ def main():
     p.add_argument("--ip",action="append",default=[])
     p.add_argument("--trust-anchor",type=Path)
     p.add_argument("--ca-bundle",type=Path)
+    p.add_argument("--spki-pin")
+    p.add_argument("--body-sha256")
     p.add_argument("--routing-lookup",action="store_true")
     p.add_argument("--external-measurements",type=Path)
     p.add_argument("--pac")
@@ -197,6 +202,10 @@ def main():
             raise ValueError("At most 16 explicit addresses")
         if args.adb_serial and not __import__("re").fullmatch(r"[A-Za-z0-9_.:\[\]-]+",args.adb_serial):
             raise ValueError("Invalid ADB serial")
+        if args.spki_pin and not __import__("re").fullmatch(r"sha256//[A-Za-z0-9+/]{43}=",args.spki_pin):
+            raise ValueError("Invalid SPKI pin")
+        if args.body_sha256 and not __import__("re").fullmatch(r"[a-f0-9]{64}",args.body_sha256):
+            raise ValueError("Invalid body SHA-256")
         if args.pac_sha256 and not __import__("re").fullmatch(r"[A-Fa-f0-9]{64}",args.pac_sha256):
             raise ValueError("Invalid PAC fingerprint")
     except ValueError as exc:
