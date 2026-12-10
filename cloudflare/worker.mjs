@@ -1,4 +1,8 @@
 const PATH = "/v1/incidents";
+const WEB_PATH = "/v1/web/incidents";
+const WEB_HOST = "mdmcheck.byteswamp.com";
+const WEB_ACTION = "incident_intake";
+const WEB_OBSERVATION = "management_status_unresolved";
 const MAX_BODY = 4096;
 const STATUS = "reported_unauthorized_device_management";
 const STATEMENT = "A person reporting ownership stated that the device management was unexpected and unauthorized.";
@@ -85,6 +89,10 @@ async function ingest(request, ledger) {
   const notice = canonicalNotice(body.value);
   if (!notice) return respond(400, { status: "invalid_notice" });
 
+  return saveNotice(notice, ledger);
+}
+
+async function saveNotice(notice, ledger) {
   const payload = JSON.stringify(notice);
   const inserted = await ledger.prepare(
     "INSERT INTO notices (case_id, payload) VALUES (?, ?) ON CONFLICT(case_id) DO NOTHING RETURNING case_id",
@@ -95,6 +103,46 @@ async function ingest(request, ledger) {
     if (previous?.payload !== payload) return respond(409, { status: "conflicting_notice" });
   }
   return respond(200, { case_id: notice.case_id, status: "accepted" });
+}
+
+async function webIntake(request, env, url) {
+  if (url.hostname !== WEB_HOST || request.headers.get("Origin") !== url.origin) {
+    return respond(403, { status: "origin_denied" });
+  }
+  if (!env.TURNSTILE_SECRET || !env.TURNSTILE_SITEKEY) {
+    return respond(503, { status: "intake_unavailable" });
+  }
+  if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+    return respond(415, { status: "unsupported_payload" });
+  }
+  const body = await boundedJson(request);
+  if (body.error) return respond(body.error, { status: "invalid_notice" });
+  const input = body.value;
+  if (!input || typeof input !== "object" || Object.keys(input).length !== 3
+      || input.confirmed !== true || typeof input.challenge !== "string"
+      || input.challenge.length === 0 || input.challenge.length > 2048) {
+    return respond(400, { status: "invalid_notice" });
+  }
+  const notice = canonicalNotice(input.notice);
+  if (!notice || notice.technical_observation !== WEB_OBSERVATION) {
+    return respond(400, { status: "invalid_notice" });
+  }
+  let result;
+  try {
+    const verified = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      body: new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: input.challenge }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!verified.ok) return respond(503, { status: "verification_unavailable" });
+    result = await verified.json();
+  } catch {
+    return respond(503, { status: "verification_unavailable" });
+  }
+  if (!result || result.success !== true || result.hostname !== WEB_HOST || result.action !== WEB_ACTION) {
+    return respond(403, { status: "verification_failed" });
+  }
+  return saveNotice(notice, env.LEDGER);
 }
 
 async function inbox(url, ledger) {
@@ -115,8 +163,21 @@ async function inbox(url, ledger) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (request.method === "GET" && url.pathname === "/") {
-      return respond(200, { service: "NETDIAG incident receiver", endpoint: PATH, health: "/healthz" });
+    if (request.method === "GET" && url.pathname === "/v1/web/config") {
+      return respond(200, {
+        sitekey: env.TURNSTILE_SECRET ? env.TURNSTILE_SITEKEY ?? null : null,
+        action: WEB_ACTION,
+        observation: WEB_OBSERVATION,
+        statement: STATEMENT,
+        status: STATUS,
+      });
+    }
+    if (request.method === "POST" && url.pathname === WEB_PATH) {
+      try {
+        return await webIntake(request, env, url);
+      } catch {
+        return respond(503, { status: "ledger_unavailable" });
+      }
     }
     if (request.method === "GET" && url.pathname === "/healthz") {
       try {

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Document unexpected device management and prepare a consent withdrawal request.">
+  <title>MDM Check | Device management report</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/intake.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="MDM Check home"><span class="brand-icon" aria-hidden="true"></span>MDM Check</a>
+      <a class="github" href="https://github.com/SecTrollz/netdiag">NETDIAG on GitHub <span class="external-icon" aria-hidden="true"></span></a>
+    </div>
+  </header>
+  <main class="container">
+    <section class="hero">
+      <h1>Unexpected device<br class="desktop-break"> management?</h1>
+      <p>Document what happened, prepare a consent withdrawal request, and choose whether to send a report to the MDM Check maintainer.</p>
+    </section>
+
+    <div class="workspace" id="start">
+      <section class="intake" aria-label="Incident report">
+        <nav aria-label="Report progress">
+          <ol class="steps">
+            <li aria-current="step"><span>1</span> Device</li>
+            <li><span>2</span> Agreements</li>
+            <li><span>3</span> Review</li>
+          </ol>
+        </nav>
+        <form id="intake-form">
+          <section data-step="0">
+            <h2 id="step-heading" tabindex="-1">About your device</h2>
+            <div class="field">
+              <label for="ownership">How did you acquire the device?</label>
+              <select id="ownership" required>
+                <option value="">Choose an option</option>
+                <option value="purchase">I bought it and own it</option>
+                <option value="gift">I received it as a lawful gift and own it</option>
+                <option value="neither">I do not own it</option>
+                <option value="unsure">I’m unsure</option>
+              </select>
+            </div>
+            <div class="field-pair">
+              <div class="field">
+                <label for="expected">Did you expect it to be managed?</label>
+                <select id="expected" required>
+                  <option value="">Choose an option</option>
+                  <option value="no">No</option><option value="yes">Yes</option><option value="unsure">I’m unsure</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="authorized">Did you authorize that management?</label>
+                <select id="authorized" required>
+                  <option value="">Choose an option</option>
+                  <option value="no">No</option><option value="yes">Yes</option><option value="unsure">I’m unsure</option>
+                </select>
+              </div>
+            </div>
+          </section>
+          <section data-step="1" hidden>
+            <h2 tabindex="-1">Agreements and consent</h2>
+            <div class="field">
+              <label for="agreement">Do you know of an agreement that could authorize management?</label>
+              <select id="agreement" required>
+                <option value="">Choose an option</option>
+                <option value="no">No known agreement</option><option value="yes">Yes</option><option value="unsure">I’m unsure</option>
+              </select>
+            </div>
+            <div id="gift-questions" hidden>
+              <div class="field">
+                <label for="texas">Was the gift transferred in Texas?</label>
+                <select id="texas" required>
+                  <option value="">Choose an option</option>
+                  <option value="no">No</option><option value="yes">Yes</option><option value="unsure">I’m unsure</option>
+                </select>
+              </div>
+              <div class="field" id="gift-agreement-question" hidden>
+                <label for="gift-agreement">Was a written agreement attached when you received it?</label>
+                <select id="gift-agreement" required>
+                  <option value="">Choose an option</option>
+                  <option value="no">No</option><option value="yes">Yes</option><option value="unsure">I’m unsure</option>
+                </select>
+              </div>
+            </div>
+            <label class="checkbox"><input type="checkbox" id="draft"> Prepare a private consent withdrawal draft</label>
+          </section>
+          <section data-step="2" hidden>
+            <h2 tabindex="-1">Review your report</h2>
+            <p>The private maintainer inbox receives only the JSON below. Your answers and draft stay in this browser unless you download them.</p>
+            <pre id="notice" aria-label="Redacted notice preview"></pre>
+            <div id="draft-block" hidden>
+              <details>
+                <summary>Preview withdrawal draft</summary>
+                <pre id="draft-preview"></pre>
+              </details>
+              <button type="button" class="text-button" id="download-draft">Download private draft</button>
+            </div>
+            <div id="report-options">
+              <button type="button" class="text-button" id="download-notice">Download redacted JSON</button>
+              <label class="checkbox"><input type="checkbox" id="confirm"> I want to send the notice shown above to the MDM Check maintainer.</label>
+              <div id="verification"></div>
+            </div>
+            <div id="receipt" class="receipt" role="status" tabindex="-1" hidden>
+              <strong>Report recorded</strong>
+              <p>Your case reference is <span id="receipt-id"></span>.</p>
+            </div>
+          </section>
+          <p class="status" id="status" role="status" aria-live="polite" hidden></p>
+          <div class="form-actions">
+            <button type="button" class="secondary" id="back" hidden>Back</button>
+            <button type="button" class="primary" id="next">Continue <span aria-hidden="true">→</span></button>
+            <button type="submit" class="primary" id="send" hidden disabled>Send report <span aria-hidden="true">→</span></button>
+          </div>
+          <noscript><p>JavaScript is required to preview and send a report. You can use the NETDIAG command-line tool instead.</p></noscript>
+        </form>
+      </section>
+
+      <aside class="sidebar" aria-label="How reports are handled">
+        <section class="side-card">
+          <h2>What gets recorded</h2>
+          <ul>
+            <li>A case reference and report date</li>
+            <li>Your statement that management was unexpected and unauthorized</li>
+            <li>The technical status, which is unresolved for a browser report</li>
+          </ul>
+        </section>
+        <section class="side-card soft">
+          <h2>Check the device itself</h2>
+          <p>Use NETDIAG on the device to collect management evidence. This browser form documents your account.</p>
+          <a href="https://github.com/SecTrollz/netdiag/blob/main/INTEGRATED-QUICKSTART.md">Open the NETDIAG quickstart <span class="external-icon" aria-hidden="true"></span></a>
+        </section>
+      </aside>
+    </div>
+    <footer>MDM Check <span aria-hidden="true">·</span> Reports record self-attestations. They do not determine legality or change device settings.</footer>
+  </main>
+</body>
+</html>

@@ -245,3 +245,20 @@ separate `NETDIAG_INBOX_TOKEN` to list or watch the private inbox:
 
 For development, test the Worker with `cd cloudflare && npm ci && npm test`.
 The `cloudflare/schema.sql` file describes the D1 ledger schema.
+
+### Browser intake on MDM Check
+
+Visitors can open [mdmcheck.byteswamp.com](https://mdmcheck.byteswamp.com/)
+without installing NETDIAG or receiving a submission credential. The front end
+asks about ownership, expectations, authorization, and known agreements. It can
+prepare a withdrawal request entirely in the browser. It previews the redacted
+notice and lets visitors download it or explicitly submit it to the private D1
+inbox. The browser cannot inspect local management state, so browser notices
+record that technical status as unresolved. Device investigation remains
+available through the NETDIAG command-line tool.
+
+The browser intake validates the Cloudflare Turnstile challenge on the Worker
+for the MDM Check hostname and intake action. Its secret is kept in a Worker
+binding. The browser never receives the CLI submission secret or the maintainer
+inbox credential. Browser submission does not publish an archive record or
+send the withdrawal request.
