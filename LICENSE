@@ -1,12 +1,16 @@
 MDMCHECK PROPRIETARY SOURCE-AVAILABLE LICENSE
-Version 1.0
+Version 2
 
 Licensor: Evan Hamilton Saurage (GitHub account: SecTrollz), sole author and
 copyright holder.
 
-Licensed Work: MDMcheck, including all source code, object code,
-documentation, configuration, and assets in the repository at
-github.com/SecTrollz/netdiag.
+Licensed Work: the SecTrollz MDM Software Family, comprising MDMcheck,
+mdmwreck, mdmmessenger, and every other software work, repository, module,
+script, library, tool, configuration, dataset, and document authored by the
+Licensor and published under the SecTrollz account or in any repository
+identified in Schedule A, together with all source code, object code,
+documentation, configuration, and assets therein, and all prior, current, and
+future versions, copies, modifications, and portions thereof.
 
 Copyright: (c) 2026 Evan Hamilton Saurage. All rights reserved.
 
@@ -14,10 +18,48 @@ BY DOWNLOADING, COPYING, OR USING ANY PART OF THE LICENSED WORK, YOU ACCEPT
 THIS LICENSE AS A BINDING CONTRACT. IF YOU DO NOT ACCEPT, DO NOT USE THE
 LICENSED WORK.
 
+0. AUTHORSHIP, PROVENANCE, AND NO WORK-FOR-HIRE
+
+0.1 Sole authorship. The Licensed Work was conceived, designed, and written
+solely by Evan Hamilton Saurage, acting individually and on his own equipment,
+time, and initiative.
+
+0.2 Not a work made for hire. The Licensed Work was not created as a work made
+for hire, was not created within the scope of any employment, and was not
+commissioned, ordered, supervised, directed, or controlled by any third party.
+No third party holds any assignment, exclusive license, or ownership interest
+in the Licensed Work, and no written instrument purporting to transfer such an
+interest exists.
+
+0.3 Public development record. The authoritative record of authorship and
+development dates is the public version-control history of the repositories
+identified in Schedule A, together with their signed commits and tags and any
+independent archival copies. That record controls over any later assertion to
+the contrary.
+
+0.4 Device management creates no relationship. The enrollment, management,
+supervision, monitoring, configuration, or administration of any device,
+account, or network by a third party does not create and shall not be construed
+as creating any employment, agency, supervision, direction, joint authorship,
+work-for-hire, partnership, or ownership relationship between that third party
+and the Licensor with respect to the Licensed Work. Any such enrollment or
+management effected without the Licensor's informed written consent is
+unauthorized.
+
+0.5 Reservation. The Licensor retains all right, title, and interest in and to
+the Licensed Work. Nothing in this License transfers authorship or ownership to
+any person.
+
+0.6 Rejection of adverse claims. The Licensor rejects in advance any assertion
+that the Licensed Work was authored by, owned by, created for, or created under
+the supervision of any third party, and any such assertion is inconsistent with
+the public development record described in Section 0.3.
+
 1. DEFINITIONS
 
-1.1 "Licensed Work" means MDMcheck, the work identified above, in any form,
-including all copies, modifications, and portions.
+1.1 "Licensed Work" means the SecTrollz MDM Software Family identified above,
+in any form, including all copies, modifications, and portions, and each work
+listed in Schedule A as it may be amended from time to time by the Licensor.
 
 1.2 "Derivative Work" means any work that copies, adapts, translates, ports,
 refactors, restructures, renames, wraps, decompiles, or otherwise incorporates
@@ -34,23 +76,77 @@ deployment where the operator derives monetary benefit.
 educational purposes, and evaluation only, with no revenue generated.
 
 1.5 "Competing Offering" means any product or service that provides
-functionality substantially similar to the functionality of the Licensed Work,
-whether or not it was built using the Licensed Work.
+functionality substantially similar to the functionality of any work in the
+Licensed Work, whether or not it was built using the Licensed Work.
 
 1.6 "You" means the individual or entity exercising rights under this License.
+
+1.7 "MDM Agreement" means any agreement, contract, subscription, order form,
+statement of work, or arrangement, whether written, oral, or implied, under
+which an entity performs or receives mobile device management, device
+enrollment, configuration profile administration, policy enforcement,
+compliance verification, or comparable device-control functions with respect to
+one or more devices.
+
+1.8 "Multi-Party MDM Agreement" means any MDM Agreement that applies to devices
+owned, leased, licensed, or controlled by two or more distinct legal persons or
+entities, where one of those persons or entities is You or an affiliate of You.
+This includes any arrangement in which You administer, verify, or report on
+devices belonging to a customer, client, employer, contractor, subsidiary, or
+any other party in addition to Yourself.
+
+1.9 "Sole-Party MDM Agreement" means an MDM Agreement that applies only to
+devices owned, leased, licensed, or controlled by You or Your affiliates, and
+to no other distinct legal person or entity.
+
+1.10 "Device" means any physical or virtual computing device, including any
+phone, tablet, computer, virtual machine, emulator, container, or hosted
+environment, on which the Licensed Work is installed or executed.
+
+1.11 "Device Identity" means any identifier, credential, or attestation
+material that distinguishes one Device from another, including serial number,
+IMEI, MEID, UDID, Android ID, advertising identifier, MAC address,
+hardware-backed attestation key, attestation token, and enrollment token.
+
+1.12 "Enrollment State" means the totality of management, supervision,
+configuration, and control relationships applicable to a Device, including any
+mobile device management enrollment, device administrator, device owner or
+profile owner designation, configuration profile, supervision record, activation
+lock, automated or zero-touch enrollment record, platform-specific enterprise
+enrollment, and any residual record of any of the foregoing.
+
+1.13 "Substituted Device" means any Device used in place of, in addition to, or
+as a stand-in for a Device to which a license was issued, including an
+exact-model replacement, a like-for-like swap, a temporary loaner, a warranty
+or insurance replacement, a rebuilt or refurbished unit, and a counterfeit or
+cloned unit.
+
+1.14 "Chain of Custody" means the documented sequence of parties who have held,
+owned, configured, enrolled, or managed a Device from its original manufacture
+to the present.
 
 2. GRANT OF LIMITED RIGHTS
 
 2.1 Subject to full compliance with this License, the Licensor grants You a
 limited, non-exclusive, non-transferable, non-sublicensable, revocable license
 to: (a) view and read the Licensed Work; (b) run the Licensed Work privately
-for Non-Commercial Use; and (c) modify the Licensed Work solely for
-Non-Commercial Use, provided any such modification remains subject to this
-License.
+for Non-Commercial Use; (c) modify the Licensed Work solely for Non-Commercial
+Use, provided any such modification remains subject to this License; and (d) if
+You are a legal entity whose only MDM Agreement is a Sole-Party MDM Agreement,
+use the Licensed Work in production solely for the administration,
+verification, or security of Your own devices, provided that such use remains
+subject to every other term of this License and You do not distribute the
+Licensed Work or any Derivative Work to any third party in connection with that
+use.
 
 2.2 All other rights are expressly reserved by the Licensor. No right is
 granted by implication, estoppel, or otherwise. Any use not expressly permitted
 in Section 2.1 is outside the scope of this License and is unlicensed.
+
+2.3 Device binding. Every license granted under Section 2.1 to run the Licensed
+Work in production is bound to the specific Device or Devices identified when
+the license is issued. A license does not extend to any other Device, including
+a Device of the same make, model, configuration, or serial-number format.
 
 3. RESTRICTIONS
 
@@ -58,8 +154,8 @@ Without the Licensor's prior written consent or a paid commercial license, You
 must not:
 
 3.1 Monetize. Make any Commercial Use of the Licensed Work or any Derivative
-Work. The Licensor is the sole party entitled to derive commercial value from
-the Licensed Work.
+Work, except as expressly permitted by Section 2.1(d). The Licensor is the sole
+party entitled to derive commercial value from the Licensed Work.
 
 3.2 Offer as a service. Provide the Licensed Work, or any Derivative Work, to
 third parties as a hosted, managed, subscription, or software-as-a-service
@@ -95,30 +191,128 @@ Licensed Work into components, or interposing any wrapper or intermediary layer.
 3.9 Remove notices. Alter, obscure, or remove any copyright, license, or
 attribution notice in the Licensed Work.
 
+3.10 Multi-Party MDM Restriction. If You are a corporation, company,
+partnership, limited liability company, government body, non-profit, or any
+other legal entity, and You hold, control, administer, are a party to, or
+perform services under any Multi-Party MDM Agreement, You must not use the
+Licensed Work in any manner whatsoever, whether commercial or non-commercial,
+and whether for production, evaluation, testing, development, or any other
+purpose, in connection with that Multi-Party MDM Agreement or with any device
+covered by it.
+
+3.11 Sole-Party MDM Exception. Section 3.10 does not apply to an entity whose
+only MDM Agreement is a Sole-Party MDM Agreement. Such an entity may use the
+Licensed Work only as permitted by Section 2.1(d). If, at any time after
+commencing use, an entity becomes a party to a Multi-Party MDM Agreement, its
+right to use the Licensed Work terminates immediately and without notice under
+Section 7.1.
+
+3.12 No ownership claims. You must not assert, represent, register, record,
+publish, or submit to any platform, registry, court, or third party any claim
+that You authored, own, co-own, commissioned, supervised, or hold any interest
+in the Licensed Work, or that the Licensed Work was created as a work made for
+hire or under Your direction.
+
+3.13 No false provenance. You must not fabricate, alter, backdate, or
+selectively present records, contracts, device-enrollment data, monitoring data,
+or communications in support of any claim of authorship or ownership of the
+Licensed Work.
+
+3.14 Substitution prohibited. You must not run the Licensed Work on a
+Substituted Device, and must not present, represent, or record a Substituted
+Device as the Device to which a license was issued. This prohibition applies
+whether the substitution is permanent, temporary, sequential, or concurrent,
+and whether the substitute is genuine, refurbished, rebuilt, or counterfeit.
+
+3.15 Identity cloning prohibited. You must not copy, replicate, synthesize,
+spoof, replay, or otherwise reproduce any Device Identity, attestation key,
+attestation token, serial number, IMEI, MEID, UDID, Android ID, advertising
+identifier, MAC address, trusted platform module or secure element key, or
+enrollment token, for the purpose of causing one Device to be treated as
+another, or for the purpose of evading any limit in this License.
+
+3.16 Undisclosed enrollment prohibited. You must not run the Licensed Work in
+production on any Device whose Enrollment State is not fully disclosed to the
+Licensor and fully cleared of any third-party management authority. A Device is
+not cleared if it remains subject to any configuration profile, device
+administrator, device owner or profile owner designation, supervision record,
+activation lock, zero-touch or automated enrollment record, platform enterprise
+enrollment, or any other residual management control held by any party other
+than You.
+
+3.17 Pre-delivery and pre-purchase enrollment. A Device that was enrolled in,
+supervised by, or otherwise made subject to the management authority of any
+organization before You acquired it is not eligible for any license under this
+License unless the Licensor has confirmed in writing that the enrollment was
+fully removed and the Device Identity and Enrollment State were reset to an
+unmanaged state. This applies whether You acquired the Device by purchase,
+gift, transfer, lease, employer issuance, promotion, warranty replacement,
+insurance replacement, or any other means.
+
+3.18 Returned, reshelved, refurbished, and resold Devices. You must not run the
+Licensed Work in production on any Device that was previously returned,
+reshelved, refurbished, recertified, or resold, unless You have verified and can
+demonstrate that the prior Enrollment State was fully cleared and that no
+residual or unknown management authority exists over the Device. An erase,
+factory reset, or "device like new" designation does not by itself constitute
+clearance.
+
+3.19 Verification duty. Before running the Licensed Work in production on any
+Device, You must perform the verification steps in Schedule B and retain the
+results for the duration of Your use. Failure to perform or retain verification
+is a breach of this License independent of whether an undisclosed enrollment is
+later discovered.
+
+3.20 Attestation and technical measures. The Licensed Work may verify Device
+Identity, Enrollment State, software integrity, and license binding using
+platform attestation, hardware-backed keys, remote verification, or other
+technical measures. You must not disable, bypass, interfere with, or attempt to
+defeat those measures, and must not use a modified, rooted, jailbroken,
+emulated, virtualized, instrumented, or otherwise altered environment to run the
+Licensed Work in production unless the Licensor has authorized that environment
+in writing.
+
+3.21 Residual enrollment creates no relationship. The presence of any residual,
+unknown, or third-party enrollment, profile, supervision record, or management
+authority on any Device does not create, and must not be construed as creating,
+any employment, agency, supervision, direction, joint authorship, work-for-hire,
+partnership, licensing, or ownership relationship between the holder of that
+authority and the Licensor with respect to the Licensed Work. Any such
+enrollment, and any device management asserted through it, is unauthorized as
+against the Licensor.
+
+3.22 Effect of device violation. Any use in violation of Sections 2.3 or 3.14
+through 3.20 is outside the scope of the License, is unlicensed, and terminates
+this License under Section 7.1. The Licensor is not required to issue a refund,
+credit, replacement license, or support obligation of any kind for a Device that
+is ineligible under those Sections.
+
 4. NAMES AND MARKS — NOT LICENSED TO ANYONE
 
 4.1 This License grants no rights, and licenses no name or mark, to any person
 or entity.
 
-4.2 The names "MDMcheck" and "SecTrollz," together with the name "netdiag" as
-used for the repository, and any associated logos, are the exclusive identifiers
+4.2 The names "MDMcheck," "mdmwreck," "mdmmessenger," "netdiag," and
+"SecTrollz," together with any associated logos, are the exclusive identifiers
 of the Licensor. No license, permission, or right of any kind in these names is
 granted to anyone under this License or otherwise.
 
-4.3 You may not use "MDMcheck," "SecTrollz," or "netdiag" in any product name,
-service name, company name, domain name, repository name, package name,
+4.3 You may not use any of the names identified in Section 4.2 in any product
+name, service name, company name, domain name, repository name, package name,
 username, handle, or branding, and may not use them in any way that suggests
 affiliation with, endorsement by, or origin from the Licensor.
 
 4.4 You may not register, apply to register, or claim any trademark, service
-mark, trade name, or other right in "MDMcheck," "SecTrollz," or "netdiag," or in
-any name confusingly similar to them.
+mark, trade name, or other right in any of the names identified in Section 4.2,
+or in any name confusingly similar to them.
 
 5. COMMERCIAL LICENSING AND WRITTEN CONSENT
 
 5.1 The Licensor may, at the Licensor's sole discretion, grant a paid commercial
 license or written consent permitting specified uses that would otherwise be
-prohibited by Section 3.
+prohibited by Section 3, including use in connection with a Multi-Party MDM
+Agreement and use on a Device that would otherwise be ineligible under Sections
+3.17 or 3.18.
 
 5.2 Consent is valid only if given in writing and signed by the Licensor, or
 sent from an email address the Licensor publicly designates for licensing
@@ -144,7 +338,9 @@ no rights in any submission by making it.
 7. TERMINATION
 
 7.1 This License terminates automatically, without notice, upon any breach by
-You.
+You, including upon Your becoming a party to a Multi-Party MDM Agreement if You
+are relying on Section 2.1(d), and including any violation of Section 2.3 or
+Sections 3.14 through 3.20.
 
 7.2 On termination, You must immediately cease all use of the Licensed Work and
 destroy all copies in Your possession or control.
@@ -157,14 +353,17 @@ copyright and breach of this License.
 including injunctive relief, actual damages, disgorgement of profits, statutory
 damages where available, and recovery of reasonable attorneys' fees and costs.
 
-7.5 Sections 3, 4, 7, 8, 9, 10, 11, 12, and 13 survive termination.
+7.5 Sections 0, 2.3, 3, 4, 7, 8, 9, 10, 11, 12, 13, Schedule A, and Schedule B
+survive termination.
 
 8. DISCLAIMER OF WARRANTY
 
 8.1 THE LICENSED WORK IS PROVIDED "AS IS," WITHOUT WARRANTY OF ANY KIND, EXPRESS
 OR IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 PURPOSE, TITLE, AND NON-INFRINGEMENT. THE LICENSOR DOES NOT WARRANT THAT THE
-LICENSED WORK WILL BE ERROR-FREE OR UNINTERRUPTED.
+LICENSED WORK WILL BE ERROR-FREE OR UNINTERRUPTED, AND DOES NOT WARRANT THAT
+ANY ATTESTATION OR VERIFICATION MECHANISM WILL DETECT EVERY SUBSTITUTION,
+CLONE, OR RESIDUAL ENROLLMENT.
 
 9. LIMITATION OF LIABILITY
 
@@ -178,7 +377,7 @@ OR THIS LICENSE, EVEN IF ADVISED OF THE POSSIBILITY.
 10.1 You agree to indemnify, defend, and hold harmless the Licensor from and
 against any and all claims, damages, losses, liabilities, costs, and expenses
 (including reasonable attorneys' fees) arising out of or related to Your use of
-the Licensed Work or Your breach of this License.
+the Licensed Work, Your breach of this License, or any Device You operate.
 
 11. EXPORT CONTROL
 
@@ -212,8 +411,72 @@ contemporaneous discussions, representations, and agreements.
 unless in writing and signed by the Licensor. No failure or delay in enforcing
 any provision shall constitute a waiver.
 
-13.4 Survival. The provisions of Sections 3, 4, 7, 8, 9, 10, 11, 12, and 13
-shall survive any termination of this License.
+13.4 Survival. The provisions of Sections 0, 2.3, 3, 4, 7, 8, 9, 10, 11, 12, 13,
+Schedule A, and Schedule B shall survive any termination of this License.
 
 13.5 Contact. All notices and licensing inquiries shall be directed to:
 evansaurage23@gmail.com
+
+SCHEDULE A — COVERED WORKS
+
+The following works are part of the Licensed Work. This Schedule may be amended
+by the Licensor at any time by committing an updated Schedule to any covered
+repository; each amendment applies to the works it lists as of the date of that
+commit.
+
+A.1 MDMcheck
+A.2 mdmwreck
+A.3 mdmmessenger
+A.4 netdiag (repository: github.com/SecTrollz/netdiag)
+A.5 Any other repository, package, module, tool, script, or document published
+    under the SecTrollz account.
+
+All versions of the works listed above, including those released before the
+effective date of this License, are covered by this License from the effective
+date forward, without prejudice to rights already granted to recipients of
+earlier releases under the license terms then in effect.
+
+SCHEDULE B — DEVICE VERIFICATION REQUIREMENTS
+
+B.1 Scope. Before first production use on any Device, and again after any
+factory reset, operating system reinstall, repair, replacement, return from
+service, or change of ownership, You must complete and record each of the
+following.
+
+B.2 Management state. Record whether the Device has any device administrator,
+device owner, profile owner, or management designation. On Android, record the
+output of the platform device policy manager ownership query and the full list
+of active device administrators. On iOS and iPadOS, record whether the Device is
+supervised, whether a management profile is installed, and the identity of the
+managing organization.
+
+B.3 Enrollment records. Record whether the Device appears in any automated
+enrollment service, including Apple Business Manager, Apple School Manager,
+Android zero-touch enrollment, Samsung Knox enrollment, or any reseller or
+carrier enrollment program. Record the enrolling organization where any such
+record exists.
+
+B.4 Activation and account locks. Record the activation lock state and any
+associated account binding. A Device with an activation lock held by a party
+other than You is not cleared.
+
+B.5 Identity consistency. Record the Device serial number, IMEI or MEID where
+applicable, and the identifiers printed on the original packaging where
+available, and confirm that they match. A mismatch is a Substituted Device
+indicator and must be resolved before use.
+
+B.6 Attestation. Record the result of the platform integrity attestation
+available for the Device, including the verdict, the timestamp, and the
+requesting application identity. A failed or unavailable attestation on a Device
+represented as eligible must be disclosed to the Licensor before production use.
+
+B.7 Chain of Custody. Record the source from which You acquired the Device, the
+date of acquisition, whether the Device was new, open-box, refurbished,
+recertified, returned, or resold, and any statement from the seller about prior
+enrollment. For any Device not acquired new and sealed from an authorized retail
+channel, obtain and retain a written statement from the seller that the Device
+carries no enrollment or management record.
+
+B.8 Retention and production. Retain the records required by this Schedule for
+the duration of Your use of the Device and for two years afterward, and produce
+them to the Licensor within ten business days of a written request.
