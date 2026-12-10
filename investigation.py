@@ -12,6 +12,7 @@ import transport_routing as transport
 import tls_http as tls
 import proxy_android as proxy
 import verified_path
+import path_ownership
 
 def read_json(path):
     return json.loads(Path(path).read_text())
@@ -163,6 +164,9 @@ def investigate(args):
             stage("proxy",proxy_stage)
         stage("verified_path",lambda:verified_path.recover(ev,args.url,ips,
             args.ca_bundle,args.spki_pin,args.body_sha256,[],3))
+        if args.operator:
+            stage("path_ownership",lambda:path_ownership.collect(ev,args.operator,
+                state.get("verified_path",{})))
         status="COLLECTED" if all(x["status"]=="COMPLETE" for x in state["stages"].values()) else "PARTIAL"
     except KeyboardInterrupt:
         status="INTERRUPTED"
@@ -181,6 +185,7 @@ def main():
     p.add_argument("--ip",action="append",default=[])
     p.add_argument("--trust-anchor",type=Path)
     p.add_argument("--ca-bundle",type=Path)
+    p.add_argument("--operator",help="Name or chosen label for path inventory")
     p.add_argument("--spki-pin")
     p.add_argument("--body-sha256")
     p.add_argument("--routing-lookup",action="store_true")
