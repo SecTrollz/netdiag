@@ -1,20 +1,41 @@
 MDMCHECK LICENSE
+Version 1.0
+
 Copyright (c) 2026 Evan Hamilton Saurage. All rights reserved.
 
-You may read this code and use it privately for learning and evaluation. You may not do anything else with it without my written permission.
+1. LIMITED PERMISSION. Subject to your compliance with Section 2, you are
+permitted to read this software and to use it privately for learning and
+evaluation. No other permission is granted, and all other rights are reserved.
 
-Specifically, without my written permission, you may not:
-- use it to make money, directly or indirectly;
-- offer it as a service, or put it in anything you sell;
-- redistribute it, or publish modified versions;
-- use it to build a competing product;
-- claim you wrote it, or that I wrote it for you or under your direction;
-- collect, keep, or use any data about me, my devices, or my work.
+2. CONDITIONS. Your permission under Section 1 is expressly conditioned on your
+not doing any of the following without the copyright holder's prior written
+permission:
 
-If you want to do any of that, email me and we'll talk about a paid license: evansaurage23@gmail.com
+  (a) using this software to make money, directly or indirectly;
+  (b) offering this software as a service, or incorporating it into anything
+      you sell;
+  (c) redistributing this software, or publishing modified versions of it;
+  (d) using this software to build a competing product;
+  (e) claiming that you wrote this software, or that the copyright holder wrote
+      it for you or under your direction; or
+  (f) collecting, keeping, or using any data about the copyright holder, his
+      devices, or his work.
 
-The names MDMcheck, mdmwreck, mdmmessenger, netdiag, and SecTrollz are mine. Nobody is licensed to use them.
+These conditions define the scope of the permission granted. Use outside that
+scope is use without permission.
 
-This code is provided as-is, with no warranty. If it breaks something, that's not my problem. If you break these rules, you lose the right to use it, and I can sue you.
+3. PAID LICENSE. A paid license permitting any of the conduct in Section 2 is
+available on written request to evansaurage23@gmail.com.
 
-A copy of this license must stay with any copy of the code.
+4. NAMES. "MDMcheck," "mdmwreck," "mdmmessenger," "netdiag," and "SecTrollz"
+are the copyright holder's identifiers. No permission to use any of them is
+granted to anyone.
+
+5. NO WARRANTY. This software is provided "as is," without warranty of any kind.
+The copyright holder is not liable for any damage arising from its use.
+
+6. TERMINATION AND REMEDIES. If you break these rules, your permission to use
+this software terminates and the copyright holder may pursue all remedies
+available at law or in equity.
+
+7. NOTICE. A copy of this license must remain with every copy of this software.
